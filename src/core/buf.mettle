@@ -1,6 +1,4 @@
-// CodecBuf: a byte buffer that grows at the end. The MessagePack, JSON and
-// CBOR writers append to one. A failed write sets `err` and later writes do
-// nothing, so a caller checks `err` once when done.
+// CodecBuf: a growing byte buffer. A failed write sets `err` and later writes do nothing.
 import "std/mem";
 import "codec/core/status";
 import "codec/core/varint";
@@ -14,7 +12,7 @@ export struct CodecBuf {
   limit: int64;   // most bytes this buffer may hold; 0 means no limit
 }
 
-// Starts an empty buffer that owns its memory. cap is a first size hint.
+// Owns its memory; cap is a first size hint in bytes.
 export fn codec_buf_init(b: CodecBuf*, cap: int64) {
   b->data = (uint8*)0;
   b->len = 0;
@@ -38,7 +36,6 @@ export fn codec_buf_fixed(b: CodecBuf*, mem: uint8*, cap: int64) {
   b->limit = 0;
 }
 
-// Frees owned memory. The buffer is empty and usable again afterwards.
 export fn codec_buf_free(b: CodecBuf*) {
   if (!b->fixed && b->data != 0) { free(b->data); }
   b->data = (uint8*)0;
@@ -54,7 +51,6 @@ export fn codec_buf_clear(b: CodecBuf*) {
   b->err = CODEC_OK;
 }
 
-// The bytes written so far, as a view into the buffer.
 export fn codec_buf_view(b: CodecBuf*) -> string {
   var s: string;
   s.chars = b->data;
@@ -74,7 +70,6 @@ export fn codec_buf_take(b: CodecBuf*) -> string {
   return s;
 }
 
-// The slow path of codec_buf_reserve: grow to fit n more bytes.
 @noinline export fn codec_buf_grow(b: CodecBuf*, n: int64) -> bool {
   if (b->err != CODEC_OK) { return false; }
   var need: int64 = b->len + n;

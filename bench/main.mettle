@@ -1,5 +1,4 @@
 // codec_bench: throughput of each format on this machine.
-//   mbuild build -r && build/linux/release/codec_bench
 import "codec/codec";
 import "codec/derive";
 import "../tests/gen/basic_pb";
@@ -46,7 +45,6 @@ fn sample_person(p: Person) -> Person {
 fn main() -> int32 {
   var rounds: int64 = 200000;
 
-  // Protobuf.
   var blank: Person;
   var p: Person = sample_person(blank);
   var w: CodecRev;
@@ -76,7 +74,6 @@ fn main() -> int32 {
   t1 = time_mono_ns();
   report("protobuf decode ({size} B)", size * rounds, t1 - t0, rounds);
 
-  // MessagePack through @codec_derive.
   var item: BenchItem;
   item.id = 123456789;
   item.name = "widget with a fairly long name";
@@ -107,7 +104,6 @@ fn main() -> int32 {
   t1 = time_mono_ns();
   report("msgpack decode struct ({msize} B)", msize * rounds, t1 - t0, rounds);
 
-  // JSON writer: the same struct, then floats alone.
   var jb: CodecBuf;
   codec_buf_init(&jb, 1024);
   var jw: CodecJson;

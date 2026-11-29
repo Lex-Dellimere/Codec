@@ -58,7 +58,6 @@ fn main() -> int32 {
   codec_json_end(&w);
   expect("pretty", &w, &b, "{{\n  \"a\": 1,\n  \"b\": [\n    2,\n    3\n  ],\n  \"c\": {{}\n}");
 
-  // Escapes: quote, backslash, controls, DEL (not escaped), UTF-8 kept.
   var raw: uint8[12] = [34, 92, 10, 9, 1, 31, 127, 47, 0xc3, 0xa9, 8, 12];
   var rs: string;
   rs.chars = &raw[0];
@@ -72,12 +71,10 @@ fn main() -> int32 {
   codec_json_string(&w, "é/😀");
   expect("ascii", &w, &b, "\"\\u00e9\\/\\ud83d\\ude00\"");
 
-  // A long plain string goes through the 8-byte path; a quote at the end.
   start(&w, &b, 0);
   codec_json_string(&w, "abcdefghijklmnopqrstuvwxyz0123456789\"");
   expect("long", &w, &b, "\"abcdefghijklmnopqrstuvwxyz0123456789\\\"\"");
 
-  // Invalid UTF-8: error by default, U+FFFD with the lossy flag.
   var bad: uint8[4] = [97, 0xff, 0xc0, 98];
   start(&w, &b, 0);
   codec_json_bytes_as_string(&w, &bad[0], 4);
@@ -87,7 +84,6 @@ fn main() -> int32 {
   t_ok("lossy finish", codec_json_finish(&w) == CODEC_OK);
   t_bytes("lossy", codec_buf_view(&b), "2261efbfbdefbfbd6222");
 
-  // Integers.
   start(&w, &b, 0);
   codec_json_array(&w);
   codec_json_int(&w, 0);
@@ -97,7 +93,6 @@ fn main() -> int32 {
   codec_json_end(&w);
   expect("ints", &w, &b, "[0,-9223372036854775808,18446744073709551615,1000000]");
 
-  // Floats, laid out as JavaScript prints them.
   t_ok("f 1", one_float(&b, 1.0) == "1");
   t_ok("f -0", one_float(&b, -0.0) == "-0");
   t_ok("f 0.1", one_float(&b, 0.1) == "0.1");
@@ -122,7 +117,6 @@ fn main() -> int32 {
   codec_json_float32(&w, (float32)16777216.0);
   expect("f32 2^24", &w, &b, "16777216");
 
-  // Misuse.
   start(&w, &b, 0);
   codec_json_object(&w);
   codec_json_int(&w, 1);
@@ -150,7 +144,6 @@ fn main() -> int32 {
   for i in 0..300 { codec_json_array(&w); }
   t_eq("depth", (int64)codec_json_finish(&w), (int64)CODEC_ERR_DEPTH);
 
-  // A fixed buffer that is too small.
   var small: uint8[8];
   var fb: CodecBuf;
   codec_buf_fixed(&fb, &small[0], 8);

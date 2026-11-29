@@ -1,24 +1,4 @@
-// @codec_derive: MessagePack and JSON for a Mettle struct, written by the
-// compiler from the struct's fields.
-//
-//   import "codec/derive";
-//   @codec_derive struct Config {
-//     name: string;
-//     port: int32;
-//     tags: CodecList<string>;
-//   }
-//
-// gives
-//   Config_mp_write(v: Config*, b: CodecBuf*)          a map from field name to value
-//   Config_mp_read(v: Config*, r: CodecReader*) -> bool  keys in any order; unknown keys skipped
-//   Config_json_write(v: Config*, w: CodecJson*)       an object
-//
-// Field types: int8..int64, uint8..uint64, float32, float64, bool, char,
-// string, another @codec_derive struct, a pointer to one (nil when 0),
-// CodecList<T> and T[N] of any of these. Strings read back as views into the
-// input. Reading checks integer ranges and nesting depth. The build also gets
-// a rule that writes a zero value and reads it back, so a broken mapping
-// stops the build.
+// @codec_derive: MessagePack and JSON for a Mettle struct, written by the compiler (docs/derive.md).
 import "std/meta";
 import "codec/core/status";
 import "codec/core/list";
@@ -28,7 +8,6 @@ import "codec/msgpack/write";
 import "codec/msgpack/read";
 import "codec/json/write";
 
-// Kinds of field type the generator knows.
 const DK_INT = 1;
 const DK_UINT = 2;
 const DK_F32 = 3;
@@ -56,8 +35,7 @@ fn dk_sub(s: string, from: int64, to: int64) -> string {
   return out;
 }
 
-// Field types from other modules come qualified ("codec/core/list.CodecList__string");
-// generated code uses the plain name, which imports make visible.
+// Field types from other modules arrive qualified; generated code uses the plain name.
 fn dk_norm(t: string) -> string {
   var i: int64 = (int64)t.length - 1;
   while (i >= 0 && t.chars[i] != 46) { i = i - 1; }
@@ -92,7 +70,6 @@ fn dk_kind(t: string) -> int32 {
   return DK_STRUCT;
 }
 
-// For T[N]: T and N.
 fn dk_array_elem(t: string) -> string {
   var i: int64 = (int64)t.length - 1;
   while (i > 0 && t.chars[i] != 91) { i = i - 1; }
@@ -122,7 +99,6 @@ fn dk_supported_elem(t: string) -> bool {
   return k != 0 && k != DK_LIST && k != DK_ARRAY;
 }
 
-// Code writing value expression `v` of type t as MessagePack.
 fn dk_mp_put(out: Text*, t: string, v: string, ind: string) {
   var k: int32 = dk_kind(t);
   switch (k) {
@@ -165,7 +141,6 @@ fn dk_int_range(t: string, lo: string*, hi: string*) -> bool {
   return false;
 }
 
-// Code reading into lvalue `v` of type t. `tmp` keeps local names apart.
 fn dk_mp_get(out: Text*, t: string, v: string, ind: string, tmp: string) {
   var k: int32 = dk_kind(t);
   var lo: string = "";

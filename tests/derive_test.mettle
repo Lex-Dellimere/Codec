@@ -62,7 +62,6 @@ fn main() -> int32 {
   t_ok("lists", back.tags.len == 2 && back.tags.data[1] == "b" && back.points.len == 1 && back.points.data[0].y == -4);
   t_ok("array", back.rgb[0] == 255 && back.rgb[1] == 0 && back.rgb[2] == 1);
 
-  // Keys in another order, an unknown key, and a missing key.
   var c: CodecBuf;
   codec_buf_init(&c, 64);
   codec_mp_map(&c, 3);
@@ -78,7 +77,6 @@ fn main() -> int32 {
   var p: Point;
   t_ok("any order", Point_mp_read(&p, &r) && p.x == 1 && p.y == 2);
 
-  // Out of range for the field type.
   codec_buf_clear(&c);
   codec_mp_map(&c, 1);
   codec_mp_str(&c, "x");
@@ -97,7 +95,6 @@ fn main() -> int32 {
   var head: Node;
   t_ok("depth limit", !Node_mp_read(&head, &r) && r.err == CODEC_ERR_DEPTH);
 
-  // JSON.
   var jb: CodecBuf;
   codec_buf_init(&jb, 64);
   var w: CodecJson;

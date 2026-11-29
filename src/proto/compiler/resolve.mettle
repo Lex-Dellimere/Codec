@@ -57,7 +57,6 @@ export fn codec_pbc_load(set: CodecPbcSet*, name: string) -> int32 {
   return idx;
 }
 
-// Finds a message (*is_enum false) or enum by full name, without a leading dot.
 fn codec_pbc_lookup(set: CodecPbcSet*, full: string, is_enum: bool*) -> int32 {
   for i in 0..set->messages.len {
     if (set->messages.data[i].full == full) {

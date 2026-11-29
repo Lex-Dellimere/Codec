@@ -1,8 +1,5 @@
 // The .proto parser: proto2 and proto3 files into a CodecPbcSet.
-// Covers syntax, package, import, option, message (fields, nested messages
-// and enums, oneof, map, group, reserved, extensions), enum and service.
-// Options are read and skipped, except packed and default on fields.
-// `extend` blocks are parsed and ignored; editions files are refused.
+// Options are skipped except packed and default; `extend` blocks are ignored and editions files are refused.
 import "std/mem";
 import "codec/core/list";
 import "codec/proto/compiler/desc";
@@ -72,7 +69,6 @@ fn codec_pbc_number(p: CodecPbcP*, allow_neg: bool, out: int64*) -> bool {
   return true;
 }
 
-// Skips a constant value: identifier, number, string(s), or { aggregate }.
 fn codec_pbc_skip_value(p: CodecPbcP*) -> bool {
   if (codec_pbc_is(&p->x, "{{")) {
     var depth: int32 = 0;
@@ -102,7 +98,6 @@ fn codec_pbc_skip_value(p: CodecPbcP*) -> bool {
   return codec_pbc_err(p, "expected a constant, found '{t}'");
 }
 
-// An option name: foo, foo.bar, (custom.ext).field
 fn codec_pbc_option_name(p: CodecPbcP*) -> string {
   var name: string = "";
   while (true) {
@@ -127,7 +122,6 @@ fn codec_pbc_option_name(p: CodecPbcP*) -> string {
   return name;
 }
 
-// `option name = value;` at file, message, enum, service or method level.
 fn codec_pbc_option_stmt(p: CodecPbcP*) -> bool {
   codec_pbc_next(&p->x);
   codec_pbc_option_name(p);
@@ -178,7 +172,6 @@ fn codec_pbc_field_options(p: CodecPbcP*, f: CodecPbcField*) -> bool {
   return false;
 }
 
-// A type name, maybe fully qualified with a leading dot: .pkg.Msg
 fn codec_pbc_type_name(p: CodecPbcP*, what: string) -> string {
   if (codec_pbc_is(&p->x, ".")) {
     codec_pbc_next(&p->x);
@@ -206,7 +199,7 @@ fn codec_pbc_scalar(t: string) -> int32 {
   return 0;
 }
 
-// "foo_bar" -> "FooBar", as protoc names map entry types.
+// "foo_bar" becomes "FooBar", as protoc names map entry types.
 fn codec_pbc_camel(s: string) -> string {
   var out: string = "";
   var up: bool = true;
@@ -283,7 +276,6 @@ fn codec_pbc_add_field(p: CodecPbcP*, msg: int32, f: CodecPbcField) -> bool {
 }
 
 
-// reserved 2, 15, 9 to 11; / reserved "foo", "bar"; / extensions 100 to max;
 fn codec_pbc_ranges(p: CodecPbcP*) -> bool {
   codec_pbc_next(&p->x);
   while (true) {
@@ -424,7 +416,6 @@ fn codec_pbc_oneof(p: CodecPbcP*, msg: int32) -> bool {
   return true;
 }
 
-// `extend Foo { ... }`: parsed for errors, then dropped.
 fn codec_pbc_extend(p: CodecPbcP*) -> bool {
   codec_pbc_next(&p->x);
   codec_pbc_ident(p, "a message name");
@@ -447,7 +438,6 @@ fn codec_pbc_message_decl(p: CodecPbcP*, parent: int32) -> bool {
   return codec_pbc_message_body(p, idx);
 }
 
-// The inside of a message, after `{`, through `}`.
 fn codec_pbc_message_body(p: CodecPbcP*, msg: int32) -> bool {
   while (true) {
     if (p->set->failed) { return false; }

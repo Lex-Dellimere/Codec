@@ -1,7 +1,4 @@
-// mbuild.mettle: the project file for Codec. `mbuild help` lists its commands.
-//
-// Layout: src/codec.mettle is the facade; each format sits in src/<format>/.
-// Tests: tests/<name>_test.mettle, run with `mbuild test` and `mbuild test -r`.
+// mbuild.mettle: the project file for Codec.
 import "mbuild/api";
 
 fn project() {
@@ -31,11 +28,7 @@ fn cmd_gen(a: MbArgs*) -> int32 {
   return mb_sh(exe + " -I examples/protobuf --out examples/protobuf greeter.proto");
 }
 
-// conformance: runs Google's protobuf conformance suite against Codec.
-// Needs a protobuf source tree with conformance_test_runner built in it
-// (docs/conformance.md shows how). PROTOBUF_DIR points at it; the default
-// is ~/.cache/codec-conformance (with src/ and build/ inside). -r tests a
-// release build of the testee.
+// conformance: runs Google's protobuf conformance suite against Codec (see docs/testing.md).
 fn cmd_conformance(a: MbArgs*) -> int32 {
   if (mb_mbuild("build codec_protoc") != 0) { return 1; }
   var exe: string = mb_out("codec_protoc", mb_os(), "debug");
@@ -51,16 +44,14 @@ fn cmd_conformance(a: MbArgs*) -> int32 {
   return mb_sh(script);
 }
 
-// fuzz: a long fuzzing run in release (`mbuild fuzz 1000000` for more rounds).
+// fuzz: a long fuzzing run in release; the argument is the number of rounds.
 fn cmd_fuzz(a: MbArgs*) -> int32 {
   var n: string = "200000";
   if (mb_nargs(a) > 0) { n = mb_arg(a, 0); }
   return mb_sh("CODEC_FUZZ_ITERS=" + n + " \"$MBUILD_EXE\" test fuzz -r --force");
 }
 
-// package: lays out dist/codec for the Mettle package registry
-// (website/registry.py add dist/codec, in the Mettle repository). The
-// registry wants codec.mettle at the package root, so src/ becomes the root.
+// package: lays out dist/codec for the Mettle package registry, with src/ as the package root.
 fn cmd_package(a: MbArgs*) -> int32 {
   var v: string = mb_version();
   var script: string = "set -e; rm -rf dist/codec; mkdir -p dist/codec/tools; "

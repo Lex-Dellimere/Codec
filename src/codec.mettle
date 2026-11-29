@@ -1,5 +1,4 @@
-// Codec: serialization for Mettle. Importing "codec/codec" brings in every
-// part; import a single part ("codec/msgpack/msgpack", ...) to keep builds small.
+// Codec: import "codec/codec" for every format, or one part such as "codec/msgpack/msgpack".
 import "codec/core/status";
 import "codec/core/list";
 import "codec/core/varint";

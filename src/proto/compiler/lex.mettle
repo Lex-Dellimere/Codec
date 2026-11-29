@@ -1,5 +1,4 @@
-// Tokens of the .proto language: identifiers (dots included), numbers,
-// quoted strings and single-character symbols. Comments are skipped.
+// Tokens of the .proto language: identifiers (dots included), numbers, quoted strings and symbols.
 import "std/mem";
 import "codec/core/buf";
 
@@ -41,10 +40,8 @@ fn codec_pbc_adv(x: CodecPbcLex*) {
   x->pos = x->pos + 1;
 }
 
-// Moves to the next token.
 export fn codec_pbc_next(x: CodecPbcLex*) {
   var n: int64 = (int64)x->src.length;
-  // Skip space and comments.
   while (x->pos < n) {
     var c: int32 = codec_pbc_peekc(x, 0);
     if (c == 32 || c == 9 || c == 10 || c == 13 || c == 12 || c == 11) {

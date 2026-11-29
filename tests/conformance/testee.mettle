@@ -1,10 +1,5 @@
-// The program Google's conformance_test_runner drives. It reads requests
-// (a 4-byte little-endian length, then a ConformanceRequest) on stdin and
-// answers each with a ConformanceResponse on stdout. Binary protobuf in and
-// out is tested; JSON and text format requests are answered "skipped".
-//
-// Built and run by `mbuild conformance`, which generates the code below
-// from the protobuf source tree first.
+// The program Google's conformance_test_runner drives: length-prefixed requests on stdin, responses on stdout.
+// Binary protobuf is tested; JSON and text format requests are answered "skipped".
 import "codec/codec";
 import "../../.mbuild/conformance/c/conformance_pb";
 import "../../.mbuild/conformance/p3/google/protobuf/test_messages_proto3_pb";

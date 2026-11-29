@@ -1,5 +1,4 @@
-// CodecList<T>: a growable array. Generated protobuf code uses it for repeated
-// fields. It starts empty with no memory; the zero value is ready to use.
+// CodecList<T>: a growable array; the zero value is ready to use.
 import "std/mem";
 import "codec/core/status";
 

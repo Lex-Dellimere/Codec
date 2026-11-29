@@ -1,16 +1,11 @@
 // Protocol Buffers wire format: the helpers generated code calls.
 // Spec: https://protobuf.dev/programming-guides/encoding/
-//
-// Encoding writes back to front into a CodecRev, so generated encoders call
-// these for the last field first. Decoding reads from a CodecReader; strings
-// and bytes come back as views into the input.
 import "codec/core/status";
 import "codec/core/varint";
 import "codec/core/rev";
 import "codec/core/reader";
 import "codec/core/list";
 
-// Wire types.
 export const CODEC_PB_VARINT = 0;
 export const CODEC_PB_I64 = 1;
 export const CODEC_PB_LEN = 2;
@@ -18,17 +13,13 @@ export const CODEC_PB_SGROUP = 3;
 export const CODEC_PB_EGROUP = 4;
 export const CODEC_PB_I32 = 5;
 
-// Nesting limit for decoding, as in the reference implementations.
 export const CODEC_PB_DEPTH = 100;
 
-// Largest field number allowed.
 export const CODEC_PB_MAX_FIELD = 536870911;
 
 @inline export fn codec_pb_tag(field: int32, wire: int32) -> uint64 {
   return ((uint64)(uint32)field << 3) | (uint64)wire;
 }
-
-// ---- Encoding (back to front) -------------------------------------------------
 
 @inline export fn codec_pb_put_tag(w: CodecRev*, field: int32, wire: int32) {
   codec_rev_varint(w, codec_pb_tag(field, wire));
@@ -81,7 +72,6 @@ export const CODEC_PB_MAX_FIELD = 536870911;
   codec_rev_le64(w, codec_f64_bits(v));
   codec_pb_put_tag(w, field, CODEC_PB_I64);
 }
-// string and bytes.
 @inline export fn codec_pb_put_bytes(w: CodecRev*, field: int32, v: string) {
   codec_rev_string(w, v);
   codec_rev_varint(w, (uint64)v.length);
@@ -96,7 +86,6 @@ export const CODEC_PB_MAX_FIELD = 536870911;
 }
 
 // Packed repeated fields: the values (last first), then length and tag.
-// Generated code writes the values; these are for the common scalar types.
 export fn codec_pb_put_packed_varint(w: CodecRev*, field: int32, v: uint64*, n: int64) {
   if (n == 0) { return; }
   var mark: int64 = codec_rev_len(w);
@@ -107,8 +96,6 @@ export fn codec_pb_put_packed_varint(w: CodecRev*, field: int32, v: uint64*, n: 
   }
   codec_pb_put_len(w, field, mark);
 }
-
-// ---- Decoding -----------------------------------------------------------------
 
 // Reads the next tag. Returns 0 at the end of input or on an error (check
 // r->err). Field number 0 or a wire type above 5 is CODEC_ERR_INVALID.
@@ -140,7 +127,6 @@ export fn codec_pb_put_packed_varint(w: CodecRev*, field: int32, v: uint64*, n: 
   return true;
 }
 
-// A string or bytes value as a view into the input.
 @inline export fn codec_pb_read_bytes(r: CodecReader*) -> string {
   var empty: string;
   var n: uint64 = codec_rd_varint(r);

@@ -31,7 +31,6 @@ fn main() -> int32 {
     var r: CodecReader;
     codec_rd_init(&r, &buf[0], n);
     t_ok("varint round trip", codec_rd_varint(&r) == tests[i] && r.err == 0 && codec_rd_done(&r));
-    // The same value with plenty of bytes after it takes the fast path.
     var r2: CodecReader;
     codec_rd_init(&r2, &buf[0], 16);
     t_ok("varint fast path", codec_rd_varint(&r2) == tests[i] && r2.pos == n);

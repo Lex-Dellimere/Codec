@@ -1,5 +1,4 @@
-// Generated protobuf code: round trips, known bytes, merging, unknown
-// fields, bad input and limits. tests/gen is made by `mbuild gen`.
+// Generated protobuf code: round trips, known bytes, merging, unknown fields, bad input and limits.
 import "codec/codec";
 import "gen/basic_pb";
 import "tutil";
@@ -56,10 +55,8 @@ fn main() -> int32 {
   t_ok("optional zero kept", q.has_height && q.height == 0.0);
   t_ok("scalars", q.balance == -2 && q.flags == 7 && q.active && q.ratio == (float32)1.5 && q.default_ == 9);
   t_ok("tags", q.tags.len == 2 && q.tags.data[1].length == 0);
-  // Encoding the decoded message gives the same bytes.
   t_ok("re-encode", Person_serialize(&q, &w) == bytes);
 
-  // Merging: a second message's fields add to repeated fields and replace scalars.
   var extra: Person;
   extra.id = 7;
   codec_list_push(&extra.scores, 9);
@@ -67,7 +64,6 @@ fn main() -> int32 {
   t_eq("merge decode", (int64)Person_decode(&q, e2), 0);
   t_ok("merge", q.id == 7 && q.scores.len == 3 && q.scores.data[2] == 9 && q.name == "Ada");
 
-  // Oneof: setting the other member switches the case.
   var sw: Person;
   var addr: Address;
   addr.street = "Main";
@@ -77,25 +73,21 @@ fn main() -> int32 {
   t_eq("oneof switch decode", (int64)Person_decode(&q, e3), 0);
   t_ok("oneof switched", q.contact_case == 8 && q.address != 0 && q.address->street == "Main");
 
-  // Unknown fields survive a round trip: field 99 (varint) and 100 (bytes).
   var unk: string = t_unhex("0a0141" + "98063f" + "a2060278" + "79");
   var u: Person;
   t_eq("unknown decode", (int64)Person_decode(&u, unk), 0);
   t_eq("unknown kept", u._unknown.len, 2);
   t_bytes("unknown re-encoded", Person_serialize(&u, &w), "0a014198063fa206027879");
 
-  // Packed and unpacked forms of a repeated field both decode.
   var pk: Person;
   t_eq("unpacked", (int64)Person_decode(&pk, t_unhex("28012802")), 0);
   t_eq("packed", (int64)Person_decode(&pk, t_unhex("2a020304")), 0);
   t_ok("both forms", pk.scores.len == 4 && pk.scores.data[3] == 4);
 
-  // Duplicate map keys: the last one wins.
   var mk: Person;
   t_eq("map dup", (int64)Person_decode(&mk, t_unhex("3205" + "0a017810" + "01" + "3205" + "0a017810" + "02")), 0);
   t_ok("map last wins", mk.counts.len == 1 && mk.counts.data[0].value == 2);
 
-  // Bad input never crashes.
   var bad: Person;
   t_eq("truncated", (int64)Person_decode(&bad, t_unhex("0a05416461")), (int64)CODEC_ERR_TRUNCATED);
   t_eq("field 0", (int64)Person_decode(&bad, t_unhex("0001")), (int64)CODEC_ERR_INVALID);
@@ -107,14 +99,12 @@ fn main() -> int32 {
   t_eq("sub too long", (int64)Person_decode(&bad, t_unhex("2205")), (int64)CODEC_ERR_TRUNCATED);
   Person_free(&bad);
 
-  // Deep nesting stops at the depth limit: 200 nested groups as an unknown field.
   var deep: CodecBuf;
   codec_buf_init(&deep, 0);
   for i in 0..200 { codec_buf_byte(&deep, (uint8)0xab); codec_buf_byte(&deep, (uint8)0x01); }
   var d: Person;
   t_eq("depth", (int64)Person_decode(&d, codec_buf_view(&deep)), (int64)CODEC_ERR_DEPTH);
 
-  // gRPC framing: 5-byte prefix, then the message.
   var req: Person;
   req.id = 1;
   var framed: string = Directory_Lookup_frame_request(&req, &w);

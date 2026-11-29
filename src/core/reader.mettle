@@ -1,7 +1,4 @@
-// CodecReader: a bounds-checked cursor over input bytes. Every read checks
-// the remaining length first, so bad input can never read past the end. On
-// the first error the reader records it, jumps to the end, and every later
-// read returns 0. Check `err` once when done.
+// CodecReader: a bounds-checked cursor over input bytes. The first error is kept in `err`; later reads return 0.
 import "codec/core/status";
 import "codec/core/varint";
 
@@ -27,7 +24,6 @@ export fn codec_rd_init_string(r: CodecReader*, s: string) {
   codec_rd_init(r, s.chars, (int64)s.length);
 }
 
-// Records err (if it is the first) and stops the reader.
 @noinline export fn codec_rd_fail(r: CodecReader*, err: int32) {
   if (r->err == CODEC_OK) { r->err = err; }
   r->pos = r->len;
@@ -63,7 +59,6 @@ export fn codec_rd_init_string(r: CodecReader*, s: string) {
   return p;
 }
 
-// The next n bytes as a string view into the input (no copy).
 @inline export fn codec_rd_string(r: CodecReader*, n: int64) -> string {
   var s: string;
   var p: uint8* = codec_rd_take(r, n);
@@ -78,7 +73,6 @@ export fn codec_rd_skip(r: CodecReader*, n: int64) {
   codec_rd_take(r, n);
 }
 
-// The slow path of codec_rd_varint: fewer than 10 bytes left.
 @noinline fn codec_rd_varint_slow(r: CodecReader*) -> uint64 {
   var v: uint64 = 0;
   var shift: uint64 = 0;

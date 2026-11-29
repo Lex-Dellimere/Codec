@@ -1,13 +1,8 @@
-// Float to text: Grisu2 (Florian Loitsch, 2010), as RapidJSON does it. The
-// digits always parse back to the same float; they are the shortest such
-// digits for nearly every value, and at most one digit longer otherwise.
-// Both float64 and float32 are supported: only the rounding interval differs.
-//
+// Float to text with Grisu2 (Loitsch, 2010): digits that always read back exactly.
 // Output follows JavaScript's Number formatting: 1, 0.5, 1.5e+300, 1e-7.
 import "codec/core/varint";
 import "codec/json/pow10";
 
-// A float as f * 2^e with a 64-bit f.
 struct CodecDiyFp {
   f: uint64;
   e: int32;
@@ -36,7 +31,6 @@ struct CodecDiyFp {
   return codec_diy(d.f << (uint64)s, d.e - s);
 }
 
-// The upper 64 bits of the 128-bit product, rounded.
 @inline fn codec_diy_mul(x: CodecDiyFp, y: CodecDiyFp) -> CodecDiyFp {
   var m32: uint64 = 0xffffffff;
   var a: uint64 = x.f >> 32;
@@ -79,7 +73,7 @@ fn codec_grisu_round(buf: uint8*, len: int32, delta: uint64, rest: uint64, ten_k
   }
 }
 
-// Writes the digits of W (between Mp - delta and Mp) to buf. Returns the
+// Writes the digits of W (between Mp minus delta and Mp) to buf. Returns the
 // digit count; *k gets the decimal exponent adjustment.
 fn codec_digit_gen(w: CodecDiyFp, mp: CodecDiyFp, delta: uint64, buf: uint8*, k: int32*) -> int32 {
   var shift: uint64 = (uint64)(-mp.e);
@@ -127,12 +121,10 @@ fn codec_digit_gen(w: CodecDiyFp, mp: CodecDiyFp, delta: uint64, buf: uint8*, k:
   return len;
 }
 
-// Grisu2 core for a positive finite value f * 2^e whose significand has
-// `hidden` as its implicit top bit. Writes digits to buf (at least 18 bytes);
-// the value is digits * 10^(*k). Returns the digit count.
+// Grisu2 core for a positive finite f * 2^e whose significand has `hidden` as its implicit top bit.
+// Writes digits to buf (at least 18 bytes); the value is digits * 10^(*k). Returns the digit count.
 fn codec_grisu2(f: uint64, e: int32, hidden: uint64, buf: uint8*, k: int32*) -> int32 {
   var v: CodecDiyFp = codec_diy(f, e);
-  // Boundaries halfway to the neighbouring floats.
   var pl: CodecDiyFp = codec_diy_norm(codec_diy((f << 1) + 1, e - 1));
   var mi: CodecDiyFp = codec_diy((f << 1) - 1, e - 1);
   if (f == hidden) { mi = codec_diy((f << 2) - 1, e - 2); }
@@ -180,25 +172,21 @@ fn codec_put_exp(out: uint8*, pos: int32, exp: int32) -> int32 {
   return pos + 1;
 }
 
-// Lays out `len` digits times 10^k the way JavaScript prints numbers.
 fn codec_prettify(digits: uint8*, len: int32, k: int32, out: uint8*) -> int32 {
   var kk: int32 = len + k;   // 10^(kk-1) <= v < 10^kk
   var pos: int32 = 0;
   if (k >= 0 && kk <= 21) {
-    // 1234e7 -> 12340000000
     for i in 0..len { out[i] = digits[i]; }
     for j in len..kk { out[j] = (uint8)48; }
     return kk;
   }
   if (kk > 0 && kk <= 21) {
-    // 1234e-2 -> 12.34
     for i in 0..kk { out[i] = digits[i]; }
     out[kk] = (uint8)46;
     for j in kk..len { out[j + 1] = digits[j]; }
     return len + 1;
   }
   if (kk > -6 && kk <= 0) {
-    // 1234e-6 -> 0.001234
     out[0] = (uint8)48;
     out[1] = (uint8)46;
     pos = 2;
@@ -212,7 +200,6 @@ fn codec_prettify(digits: uint8*, len: int32, k: int32, out: uint8*) -> int32 {
     }
     return pos;
   }
-  // 1e30, 1.234e-33
   out[0] = digits[0];
   pos = 1;
   if (len > 1) {
@@ -254,7 +241,6 @@ export fn codec_format_f64(v: float64, out: uint8*) -> int32 {
   return pos + codec_prettify(&digits[0], len, k, out + pos);
 }
 
-// The same for float32: the shortest digits that parse back to this float32.
 export fn codec_format_f32(v: float32, out: uint8*) -> int32 {
   var bits: uint32 = codec_f32_bits(v);
   var exp: int32 = (int32)((bits >> 23) & 0xff);

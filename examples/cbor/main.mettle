@@ -1,5 +1,4 @@
-// CBOR: a COSE_Key as WebAuthn sends it (a map with integer keys), written
-// and then read back.
+// CBOR: a COSE_Key as WebAuthn sends it, written and read back.
 import "codec/codec";
 import "std/io";
 

@@ -1,17 +1,5 @@
-// JSON writer (RFC 8259). Each call appends one value, key or bracket to a
-// CodecBuf, with commas (and, if asked, newlines and indents) put in for you.
-// Strings are escaped as they are copied, 8 bytes at a time when nothing in
-// them needs escaping. Numbers use the shortest digits that read back exactly.
-//
-//   var b: CodecBuf;  codec_buf_init(&b, 256);
-//   var w: CodecJson; codec_json_init(&w, &b);
-//   codec_json_object(&w);
-//   codec_json_key(&w, "id");  codec_json_int(&w, 7);
-//   codec_json_end(&w);
-//   if (codec_json_finish(&w) != CODEC_OK) { ... }   // b holds {"id":7}
-//
-// Mistakes such as a value where a key belongs, or end() with nothing open,
-// set CODEC_ERR_STATE. Errors are sticky; check codec_json_finish once.
+// JSON writer (RFC 8259): each call appends one value, key or bracket to a CodecBuf.
+// Misuse, such as a value where a key belongs or end() with nothing open, sets CODEC_ERR_STATE.
 import "std/mem";
 import "codec/core/status";
 import "codec/core/varint";
@@ -21,13 +9,11 @@ import "codec/json/float";
 
 export const CODEC_JSON_MAX_DEPTH = 256;
 
-// Flags for codec_json_init_flags.
 export const CODEC_JSON_ASCII = 1;        // write non-ASCII as \uXXXX escapes
 export const CODEC_JSON_LOSSY_UTF8 = 2;   // replace invalid UTF-8 with U+FFFD instead of failing
 export const CODEC_JSON_ESCAPE_SLASH = 4; // write / as \/ (safe inside an HTML <script>)
 export const CODEC_JSON_NAN_ERROR = 8;    // NaN and infinity are an error instead of null
 
-// Bits of one nesting level in `levels`.
 const LV_OBJECT = 1;   // an object (else an array)
 const LV_ITEMS = 2;    // has at least one member already
 const LV_KEY = 4;      // a key was written; its value comes next
@@ -130,7 +116,6 @@ export fn codec_json_array(w: CodecJson*) {
   codec_json_open(w, (uint8)91, 0);
 }
 
-// Closes the innermost object or array.
 export fn codec_json_end(w: CodecJson*) {
   if (w->err != CODEC_OK) { return; }
   if (w->depth == 0) {
@@ -221,7 +206,6 @@ fn codec_utf8_decode(s: uint8*, len: int64) -> int32 {
   return true;
 }
 
-// Writes s as a quoted, escaped JSON string.
 fn codec_json_quoted(w: CodecJson*, s: uint8*, n: int64) {
   if (codec_json_quoted_plain(w, s, n)) { return; }
   var b: CodecBuf* = w->out;
@@ -229,7 +213,6 @@ fn codec_json_quoted(w: CodecJson*, s: uint8*, n: int64) {
   var run: int64 = 0;     // start of the bytes not yet copied
   var i: int64 = 0;
   while (i < n) {
-    // Skip 8 plain bytes at a time.
     while (i + 8 <= n && !codec_json_word_special(codec_get_le64(s + i))) { i = i + 8; }
     if (i >= n) { break; }
     var c: int32 = (int32)s[i];
@@ -297,7 +280,6 @@ fn codec_json_quoted(w: CodecJson*, s: uint8*, n: int64) {
   codec_buf_byte(b, (uint8)34);
 }
 
-// An object member name. The value goes next.
 export fn codec_json_key(w: CodecJson*, k: string) {
   if (w->err != CODEC_OK) { return; }
   if (w->depth == 0) {
@@ -341,7 +323,6 @@ export fn codec_json_bool(w: CodecJson*, v: bool) {
   codec_json_after_value(w);
 }
 
-// Two digits at a time, as fast integer printers do.
 const CODEC_DIGITS2: string = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
 
 // Writes v in decimal at p; returns the length (1 to 20).
@@ -438,7 +419,6 @@ export fn codec_json_raw(w: CodecJson*, text: string) {
   codec_json_after_value(w);
 }
 
-// Shorthands for one object member.
 export fn codec_json_field_string(w: CodecJson*, k: string, v: string) {
   codec_json_key(w, k);
   codec_json_string(w, v);

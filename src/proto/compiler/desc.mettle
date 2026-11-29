@@ -1,9 +1,6 @@
-// What the .proto parser builds: every message, enum and service from a set
-// of .proto files, in flat lists that refer to each other by index. The
-// generator reads this. Names are views into the file text or new strings.
+// What the .proto parser builds: messages, enums and services in flat lists that refer to each other by index.
 import "codec/core/list";
 
-// Field types, numbered as in descriptor.proto.
 export const CODEC_PBT_DOUBLE = 1;
 export const CODEC_PBT_FLOAT = 2;
 export const CODEC_PBT_INT64 = 3;

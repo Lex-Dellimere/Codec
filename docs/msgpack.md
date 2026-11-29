@@ -1,51 +1,54 @@
 # MessagePack
 
-Specification: <https://github.com/msgpack/msgpack/blob/master/spec.md>,
-including extension types and the timestamp extension (type -1).
+Spec: <https://github.com/msgpack/msgpack/blob/master/spec.md>
 
 ## Writing
 
-Each call appends one value, or one array or map header, to a `CodecBuf`, in
-the smallest form the specification allows. Non-negative integers use the
-unsigned forms whatever their Mettle type, as msgpack-c does.
+Each call appends to a `CodecBuf` in the smallest form the spec allows.
 
-| Call | Writes |
+| Signature | Writes |
 |---|---|
-| `codec_mp_nil(b)`, `codec_mp_bool(b, v)` | nil, bool |
-| `codec_mp_int(b, v)`, `codec_mp_uint(b, v)` | integers |
-| `codec_mp_float32(b, v)`, `codec_mp_float64(b, v)` | floats |
-| `codec_mp_str(b, s)`, `codec_mp_bin(b, p, n)` | strings and binary |
-| `codec_mp_str_head(b, n)`, `codec_mp_bin_head(b, n)` | headers only; write the bytes next |
-| `codec_mp_array(b, n)`, `codec_mp_map(b, n)` | headers; write the n items (or n key, value pairs) next |
-| `codec_mp_ext(b, type, p, n)`, `codec_mp_ext_head(b, type, n)` | extensions |
-| `codec_mp_timestamp(b, sec, nsec)` | a timestamp in the 4, 8 or 12 byte form, whichever fits |
+| `codec_mp_nil(b: CodecBuf*)` | nil |
+| `codec_mp_bool(b, v: bool)` | bool |
+| `codec_mp_uint(b, v: uint64)` | non-negative integer |
+| `codec_mp_int(b, v: int64)` | signed integer; non-negative values use the unsigned forms |
+| `codec_mp_float32(b, v: float32)` | float32 |
+| `codec_mp_float64(b, v: float64)` | float64 |
+| `codec_mp_str(b, s: string)` | string |
+| `codec_mp_str_head(b, n: int64)` | string header; write n bytes next |
+| `codec_mp_bin(b, data: uint8*, n: int64)` | binary |
+| `codec_mp_bin_head(b, n: int64)` | binary header; write n bytes next |
+| `codec_mp_array(b, n: int64)` | array header; write n items next |
+| `codec_mp_map(b, n: int64)` | map header; write n key and value pairs next |
+| `codec_mp_ext(b, ext_type: int32, data: uint8*, n: int64)` | extension |
+| `codec_mp_ext_head(b, ext_type: int32, n: int64)` | extension header; write n bytes next |
+| `codec_mp_timestamp(b, sec: int64, nsec: int64)` | timestamp (type -1) in the 4, 8 or 12 byte form |
 
 ## Reading
 
-Values are read one at a time from a `CodecReader`. Strings, binary and
-extension data come back as views into the input, with no copy.
+Reads come from a `CodecReader`. Strings, binary and extension data are views
+into the input. After the first error every read returns zero; check `r->err`
+once at the end.
 
-- `codec_mp_read(r, &v)` reads any value into a `CodecMpValue` (`kind`, and
-  `i`, `u`, `f`, `b`, `data`, `n` or `ext_type` by kind). It returns false at
-  the end or on an error; `r->err` says which.
-- `codec_mp_peek(r)` gives the kind of the next value without reading it.
-- Typed reads: `codec_mp_read_int`, `_uint`, `_float` (any number),
-  `_bool`, `_str`, `_bin`, `_array`, `_map`, `_ext`, `_timestamp`,
-  and `codec_mp_read_nil` (reads nil only if it is next). A value of
-  another kind fails the reader with `CODEC_ERR_TYPE`.
-- `codec_mp_skip(r, max_depth)` skips one whole value.
-- `codec_mp_check(p, n, max_depth)` checks that a buffer is one well-formed value.
+| Signature | Does |
+|---|---|
+| `codec_mp_read(r: CodecReader*, v: CodecMpValue*) -> bool` | reads any value; false at the end or on an error |
+| `codec_mp_peek(r) -> int32` | kind of the next value, 0 at the end |
+| `codec_mp_read_nil(r) -> bool` | reads nil if it is next |
+| `codec_mp_read_bool(r) -> bool` | bool |
+| `codec_mp_read_int(r) -> int64` | integer |
+| `codec_mp_read_uint(r) -> uint64` | unsigned integer |
+| `codec_mp_read_float(r) -> float64` | float32, float64 or integer |
+| `codec_mp_read_str(r) -> string` | string, not checked for UTF-8 (see `codec_utf8_valid_string`) |
+| `codec_mp_read_bin(r) -> string` | binary |
+| `codec_mp_read_array(r) -> int64` | item count |
+| `codec_mp_read_map(r) -> int64` | pair count |
+| `codec_mp_read_ext(r, ext_type: int32*) -> string` | extension data |
+| `codec_mp_read_timestamp(r, sec: int64*, nsec: int64*) -> bool` | timestamp |
+| `codec_mp_timestamp_of(data: string, sec: int64*, nsec: int64*) -> bool` | decodes timestamp extension data |
+| `codec_mp_skip(r, max_depth: int32) -> bool` | skips one value; `CODEC_ERR_DEPTH` past max_depth |
+| `codec_mp_check(data: uint8*, n: int64, max_depth: int32) -> int32` | `CODEC_OK` when data is one well-formed value |
 
-Errors are sticky: after the first one every read returns zero, so check
-`r->err` once at the end.
-
-## Safety
-
-Every length is checked against the bytes left. An array or map cannot claim
-more items than there are bytes left (`CODEC_ERR_LIMIT`), so a tiny input
-cannot make a caller reserve huge lists. `codec_mp_skip` and `codec_mp_check`
-walk nesting with an explicit stack and a depth limit (`CODEC_MP_DEPTH`, 512),
-never recursion. Strings are not checked for UTF-8 by the reader; use
-`codec_utf8_valid_string` where it matters.
-
-For structs, see [derive.md](derive.md).
+A typed read of another kind fails with `CODEC_ERR_TYPE`. An array or map that
+claims more items than bytes left fails with `CODEC_ERR_LIMIT`. `max_depth` is
+at most `CODEC_MP_DEPTH` (512).

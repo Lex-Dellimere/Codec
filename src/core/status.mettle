@@ -1,5 +1,4 @@
 // Error codes shared by every Codec reader and writer. 0 means success.
-// Readers keep the first error they hit, so a caller can check once at the end.
 
 export const CODEC_OK = 0;
 export const CODEC_ERR_TRUNCATED = 1;  // the input ended inside a value
@@ -13,7 +12,6 @@ export const CODEC_ERR_UTF8 = 8;       // a string that is not valid UTF-8
 export const CODEC_ERR_MISSING = 9;    // a proto2 required field is missing
 export const CODEC_ERR_STATE = 10;     // a writer call out of order (a key with no object, ...)
 
-// A short name for an error code, for messages and logs.
 export fn codec_error_name(code: int32) -> string {
   switch (code) {
     case 0: { return "ok"; }

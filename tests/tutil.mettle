@@ -36,7 +36,6 @@ fn str_char(c: char) -> string {
   return "{c}";
 }
 
-// Compares bytes and prints both as hex when they differ.
 export fn t_bytes(name: string, got: string, want_hex: string) {
   var h: string = t_hex(got);
   g_checks = g_checks + 1;
@@ -46,7 +45,6 @@ export fn t_bytes(name: string, got: string, want_hex: string) {
   }
 }
 
-// Prints the summary; returns the exit code.
 export fn t_done(name: string) -> int32 {
   if (g_fails > 0) {
     println("{name}: {g_fails} of {g_checks} checks failed");

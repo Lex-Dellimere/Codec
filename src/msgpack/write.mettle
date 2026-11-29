@@ -1,5 +1,4 @@
-// MessagePack writer: each call appends one value (or one array or map
-// header) to a CodecBuf, in the smallest form the spec allows.
+// MessagePack writer: each call appends one value or header to a CodecBuf in the smallest form.
 // Spec: https://github.com/msgpack/msgpack/blob/master/spec.md
 import "codec/core/status";
 import "codec/core/varint";
@@ -16,7 +15,6 @@ export fn codec_mp_bool(b: CodecBuf*, v: bool) {
   if (v) { codec_buf_byte(b, (uint8)0xc3); } else { codec_buf_byte(b, (uint8)0xc2); }
 }
 
-// Writes a non-negative integer.
 export fn codec_mp_uint(b: CodecBuf*, v: uint64) {
   var p: uint8* = codec_buf_reserve(b, 9);
   if (p == 0) { return; }
@@ -89,9 +87,8 @@ export fn codec_mp_float64(b: CodecBuf*, v: float64) {
   b->len = b->len + 9;
 }
 
-// One header byte for small sizes, else a marker and a 1, 2 or 4 byte size.
-// small_max is the largest size the fix form holds; m8 is 0 if there is no
-// 8-bit form (arrays and maps).
+// Size header: one byte up to small_max, else a marker and a 1, 2 or 4 byte size.
+// m8 is 0 when the type has no 8-bit form (arrays and maps).
 fn codec_mp_head(b: CodecBuf*, n: int64, fix: int32, small_max: int64, m8: int32, m16: int32, m32: int32) {
   if (n < 0 || n > 4294967295) {
     if (b->err == CODEC_OK) { b->err = CODEC_ERR_LIMIT; }

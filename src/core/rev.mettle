@@ -1,10 +1,4 @@
-// CodecRev: a byte buffer that grows toward the front. The protobuf encoder
-// writes a message back to front, last field first, as upb does. A nested
-// message is then written before its length, so the length is known when it
-// is written and no size pass is needed.
-//
-// The output is data[pos..cap). Failed writes set `err` and later writes do
-// nothing.
+// CodecRev: a byte buffer that grows toward the front, so a protobuf message is written last field first.
 import "std/mem";
 import "codec/core/status";
 import "codec/core/varint";
@@ -37,18 +31,15 @@ export fn codec_rev_free(w: CodecRev*) {
   w->err = CODEC_OK;
 }
 
-// Empties the buffer, keeps its memory, clears the error.
 export fn codec_rev_clear(w: CodecRev*) {
   w->pos = w->cap;
   w->err = CODEC_OK;
 }
 
-// Bytes written so far.
 @inline export fn codec_rev_len(w: CodecRev*) -> int64 {
   return w->cap - w->pos;
 }
 
-// The bytes written so far, as a view into the buffer.
 export fn codec_rev_view(w: CodecRev*) -> string {
   var s: string;
   s.chars = w->data + w->pos;

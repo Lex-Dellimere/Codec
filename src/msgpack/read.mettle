@@ -1,11 +1,5 @@
-// MessagePack reader. Values are read one at a time from a CodecReader;
-// strings, binary and extension data come back as views into the input, with
-// no copy. Array and map headers give a count, and the items follow.
-//
-// Safety: every length is checked against the bytes left, an array or map
-// cannot claim more items than there are bytes left, and codec_mp_skip and
-// codec_mp_check walk nesting with an explicit stack and a depth limit, so no
-// input can crash the reader or make it recurse.
+// MessagePack reader over a CodecReader; strings and binary come back as views into the input.
+// Lengths and counts are checked against the bytes left; skip and check use an explicit stack and a depth limit.
 import "codec/core/status";
 import "codec/core/varint";
 import "codec/core/reader";
@@ -140,7 +134,6 @@ export fn codec_mp_read(r: CodecReader*, v: CodecMpValue*) -> bool {
   return false;
 }
 
-// The kind of the next value without reading it, or 0 at the end.
 export fn codec_mp_peek(r: CodecReader*) -> int32 {
   if (r->pos >= r->len) { return 0; }
   var save: int64 = r->pos;
@@ -183,7 +176,6 @@ export fn codec_mp_read_bool(r: CodecReader*) -> bool {
 }
 
 export fn codec_mp_read_int(r: CodecReader*) -> int64 {
-  // Fast path: a fixint.
   if (r->pos < r->len) {
     var c: int32 = (int32)r->data[r->pos];
     if (c < 0x80 || c >= 0xe0) {
@@ -208,7 +200,6 @@ export fn codec_mp_read_uint(r: CodecReader*) -> uint64 {
   return (uint64)0;
 }
 
-// Reads a float32, float64 or integer as a float64.
 export fn codec_mp_read_float(r: CodecReader*) -> float64 {
   var v: CodecMpValue;
   if (!codec_mp_read(r, &v)) {
@@ -226,7 +217,6 @@ export fn codec_mp_read_float(r: CodecReader*) -> float64 {
 // codec_utf8_valid_string when that matters.
 export fn codec_mp_read_str(r: CodecReader*) -> string {
   var empty: string;
-  // Fast path: a fixstr that is all there.
   if (r->pos < r->len) {
     var c: int32 = (int32)r->data[r->pos];
     if (c >= 0xa0 && c < 0xc0) {
@@ -252,7 +242,6 @@ export fn codec_mp_read_bin(r: CodecReader*) -> string {
   return v.data;
 }
 
-// An array header: the number of items that follow.
 export fn codec_mp_read_array(r: CodecReader*) -> int64 {
   if (r->pos < r->len) {
     var c: int32 = (int32)r->data[r->pos];
@@ -266,7 +255,6 @@ export fn codec_mp_read_array(r: CodecReader*) -> int64 {
   return v.n;
 }
 
-// A map header: the number of key/value pairs that follow.
 export fn codec_mp_read_map(r: CodecReader*) -> int64 {
   if (r->pos < r->len) {
     var c: int32 = (int32)r->data[r->pos];

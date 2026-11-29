@@ -1,11 +1,9 @@
-// UTF-8 validation (RFC 3629): no overlong forms, no surrogates, nothing past
-// U+10FFFF. ASCII runs are checked 8 bytes at a time.
+// UTF-8 validation (RFC 3629).
 import "codec/core/varint";
 
 export fn codec_utf8_valid(p: uint8*, n: int64) -> bool {
   var i: int64 = 0;
   while (i < n) {
-    // Fast path: 8 ASCII bytes at once.
     while (i + 8 <= n && (codec_get_le64(p + i) & 0x8080808080808080) == 0) {
       i = i + 8;
     }

@@ -1,16 +1,4 @@
-// The generator: Mettle code for every message, enum and service in a
-// parsed and resolved CodecPbcSet. One output file per .proto file.
-//
-// For a message M it writes:
-//   struct M                      fields, has_ flags, oneof cases, unknown fields
-//   M_encode(m, w)                appends m to a CodecRev (back to front)
-//   M_serialize(m, w) -> string   empties w, encodes, returns the bytes
-//   M_read(m, r, depth, group)    merges fields from a reader
-//   M_decode(m, data) -> int32    merges from bytes; CODEC_OK or an error
-//   M_check(m) -> bool            proto2 required fields are all set
-//   M_init(m)                     zero, then proto2 default values
-//   M_free(m)                     frees what decoding allocated
-// and for each service method, the gRPC path and framing helpers.
+// The generator: Mettle code for every message, enum and service of a resolved CodecPbcSet, one file per .proto.
 import "std/mem";
 import "codec/core/list";
 import "codec/core/buf";
@@ -84,7 +72,6 @@ fn codec_pbc_ref_name(g: CodecPbcGen*, f: CodecPbcField*) -> string {
   return g->set->enums.data[f->ref].mettle;
 }
 
-// Wire type of one value of this kind (groups: start group).
 fn codec_pbc_wire_of(kind: int32) -> int32 {
   switch (kind) {
     case 1: { return 1; }
@@ -117,7 +104,6 @@ fn codec_pbc_tag(number: int32, wire: int32) -> string {
   return "{t}";
 }
 
-// The expression that reads one value of a scalar kind from `r`.
 fn codec_pbc_read_expr(kind: int32, r: string) -> string {
   switch (kind) {
     case 1: { return "codec_pb_read_double({r})"; }
@@ -141,7 +127,6 @@ fn codec_pbc_read_expr(kind: int32, r: string) -> string {
   return "?";
 }
 
-// A statement writing field `n` with value `v` (tag included).
 fn codec_pbc_put_stmt(kind: int32, n: int32, v: string) -> string {
   switch (kind) {
     case 1: { return "codec_pb_put_double(w, {n}, {v});"; }
@@ -165,7 +150,6 @@ fn codec_pbc_put_stmt(kind: int32, n: int32, v: string) -> string {
   return "?";
 }
 
-// A statement writing one packed value v, without a tag.
 fn codec_pbc_raw_stmt(kind: int32, v: string) -> string {
   switch (kind) {
     case 1: { return "codec_rev_le64(w, codec_f64_bits({v}));"; }
@@ -187,7 +171,6 @@ fn codec_pbc_raw_stmt(kind: int32, v: string) -> string {
   return "?";
 }
 
-// The "is not the default" test for a proto3 field without presence.
 fn codec_pbc_nonzero(kind: int32, v: string) -> string {
   switch (kind) {
     case 1: { return "codec_f64_bits({v}) != 0"; }
@@ -208,8 +191,6 @@ fn codec_pbc_oneof_case(g: CodecPbcGen*, m: CodecPbcMessage*, f: CodecPbcField*)
 fn codec_pbc_real_oneof(m: CodecPbcMessage*, f: CodecPbcField*) -> bool {
   return f->oneof >= 0 && !m->oneofs.data[f->oneof].synthetic;
 }
-
-// ---- struct and constants ------------------------------------------------------
 
 fn codec_pbc_gen_struct(g: CodecPbcGen*, mi: int32) {
   var m: CodecPbcMessage* = codec_pbc_msg(g->set, mi);
@@ -286,8 +267,6 @@ fn codec_pbc_gen_enum(g: CodecPbcGen*, ei: int32) {
   ln(g, "  return \"\";");
   ln(g, "}");
 }
-
-// ---- encode ---------------------------------------------------------------------
 
 fn codec_pbc_gen_encode(g: CodecPbcGen*, mi: int32) {
   var m: CodecPbcMessage* = codec_pbc_msg(g->set, mi);
@@ -392,8 +371,6 @@ fn codec_pbc_gen_encode(g: CodecPbcGen*, mi: int32) {
   ln(g, "}");
 }
 
-// ---- decode ---------------------------------------------------------------------
-
 fn codec_pbc_gen_utf8(g: CodecPbcGen*, m: CodecPbcMessage*, f: CodecPbcField*, v: string, indent: string) {
   if (f->kind == CODEC_PBT_STRING && m->syntax == 3) {
     ln(g, indent + "if (!codec_utf8_valid_string({v})) {{");
@@ -407,7 +384,6 @@ fn codec_pbc_closed_enum(g: CodecPbcGen*, f: CodecPbcField*) -> bool {
   return f->kind == CODEC_PBT_ENUM && g->set->enums.data[f->ref].closed;
 }
 
-// Statements that keep the field just read as an unknown field.
 fn codec_pbc_gen_keep(g: CodecPbcGen*, indent: string) {
   ln(g, indent + "var kept: string;");
   ln(g, indent + "kept.chars = r->data + start;");
@@ -591,8 +567,6 @@ fn codec_pbc_gen_read(g: CodecPbcGen*, mi: int32) {
   ln(g, "}");
 }
 
-// ---- check, init, free -------------------------------------------------------------
-
 fn codec_pbc_gen_check(g: CodecPbcGen*, mi: int32) {
   var m: CodecPbcMessage* = codec_pbc_msg(g->set, mi);
   var name: string = m->mettle;
@@ -724,8 +698,6 @@ fn codec_pbc_gen_init_free(g: CodecPbcGen*, mi: int32) {
   ln(g, "}");
 }
 
-// ---- gRPC ---------------------------------------------------------------------------
-
 fn codec_pbc_gen_service(g: CodecPbcGen*, si: int64) {
   var s: CodecPbcService* = &g->set->services.data[si];
   for k in 0..s->methods.len {
@@ -769,9 +741,7 @@ fn codec_pbc_gen_service(g: CodecPbcGen*, si: int64) {
   }
 }
 
-// ---- files --------------------------------------------------------------------------
-
-// The output name for a .proto import name: "a/b.proto" -> "a/b_pb.mettle".
+// The output name for a .proto import name: "a/b.proto" becomes "a/b_pb.mettle".
 export fn codec_pbc_out_name(path: string) -> string {
   var n: int64 = (int64)path.length;
   var s: string = path;
@@ -794,7 +764,6 @@ fn codec_pbc_depth(path: string) -> int32 {
   return d;
 }
 
-// Works out which messages need a _check that looks inside them.
 fn codec_pbc_mark_checks(g: CodecPbcGen*) {
   var n: int64 = g->set->messages.len;
   for i in 0..n {

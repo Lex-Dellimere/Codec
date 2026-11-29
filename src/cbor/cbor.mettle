@@ -1,12 +1,4 @@
-// CBOR (RFC 8949): a writer that uses the preferred serialization (shortest
-// heads, shortest float that keeps the value), and a pull reader like the
-// MessagePack one. WebAuthn and COSE data is CBOR.
-//
-// Reading: each codec_cbor_read gives one data item head. Arrays and maps
-// give a count (-1 for indefinite length, closed by a BREAK item), tags give
-// their number and the tagged item follows. Byte and text strings come back
-// as views into the input; an indefinite-length string arrives as a head
-// with n = -1, its chunks, then BREAK.
+// CBOR (RFC 8949): a writer using preferred serialization and a pull reader.
 import "codec/core/status";
 import "codec/core/varint";
 import "codec/core/utf8";
@@ -14,7 +6,7 @@ import "codec/core/buf";
 import "codec/core/reader";
 
 export const CODEC_CBOR_UINT = 1;     // `u`
-export const CODEC_CBOR_NINT = 2;     // the value is -1 - `u`; `i` when it fits in int64
+export const CODEC_CBOR_NINT = 2;     // the value is -1 minus `u`; `i` when it fits in int64
 export const CODEC_CBOR_BYTES = 3;    // `data`, or n = -1 for chunks that follow
 export const CODEC_CBOR_TEXT = 4;     // `data` (UTF-8 checked), or n = -1
 export const CODEC_CBOR_ARRAY = 5;    // `n` items, or -1
@@ -39,8 +31,6 @@ export struct CodecCborValue {
   n: int64;
   data: string;
 }
-
-// ---- Writing --------------------------------------------------------------------
 
 // A head: major type (0..7) and argument, in the shortest form.
 export fn codec_cbor_head(b: CodecBuf*, major: int32, v: uint64) {
@@ -79,7 +69,7 @@ export fn codec_cbor_int(b: CodecBuf*, v: int64) {
   }
 }
 
-// A negative integer -1 - m, for values below the int64 range.
+// A negative integer -1 minus m, for values below the int64 range.
 export fn codec_cbor_nint(b: CodecBuf*, m: uint64) { codec_cbor_head(b, 1, m); }
 
 export fn codec_cbor_bytes(b: CodecBuf*, p: uint8*, n: int64) {
@@ -181,7 +171,6 @@ export fn codec_cbor_float(b: CodecBuf*, f: float64) {
   b->len = b->len + 9;
 }
 
-// Floats at a fixed width, when the receiver needs one.
 export fn codec_cbor_float32(b: CodecBuf*, f: float32) {
   codec_buf_byte(b, (uint8)0xfa);
   var p: uint8* = codec_buf_reserve(b, 4);
@@ -196,8 +185,6 @@ export fn codec_cbor_float64(b: CodecBuf*, f: float64) {
   codec_put_be64(p, codec_f64_bits(f));
   b->len = b->len + 8;
 }
-
-// ---- Reading --------------------------------------------------------------------
 
 export fn codec_cbor_half(h: uint16) -> float64 {
   var x: int32 = (int32)h;
@@ -222,8 +209,8 @@ export fn codec_cbor_half(h: uint16) -> float64 {
   return sign * v;
 }
 
-// Reads the next item head into v. Returns false at the end of input or on an
-// error (r->err says which; CODEC_OK at a clean end).
+// Reads the next item head into v; false at the end of input or on an error (r->err, CODEC_OK at a clean end).
+// Indefinite arrays and maps give a count of -1 and end with a BREAK item; indefinite strings give n = -1, chunks, then BREAK.
 export fn codec_cbor_read(r: CodecReader*, v: CodecCborValue*) -> bool {
   if (r->pos >= r->len) {
     v->kind = 0;
@@ -292,7 +279,6 @@ export fn codec_cbor_read(r: CodecReader*, v: CodecCborValue*) -> bool {
     }
     case 6: { v->kind = CODEC_CBOR_TAG; }
     default: {
-      // 2, 3: strings; 4, 5: arrays and maps.
       v->kind = CODEC_CBOR_BYTES;
       if (major == 3) { v->kind = CODEC_CBOR_TEXT; }
       if (major == 4) { v->kind = CODEC_CBOR_ARRAY; }
@@ -327,8 +313,7 @@ export fn codec_cbor_read(r: CodecReader*, v: CodecCborValue*) -> bool {
   return true;
 }
 
-// Skips one whole data item (nested items, tags and chunks included) and
-// checks it is well-formed: chunks of an indefinite string must be definite
+// Skips one whole data item and checks it is well-formed: chunks of an indefinite string must be definite
 // strings of the same type, and BREAK may only end an indefinite item.
 export fn codec_cbor_skip(r: CodecReader*, max_depth: int32) -> bool {
   // Per open level: items left (-1 for indefinite), and the string type for
@@ -429,7 +414,6 @@ export fn codec_cbor_read_uint(r: CodecReader*) -> uint64 {
   return (uint64)0;
 }
 
-// A definite-length byte string, as a view.
 export fn codec_cbor_read_bytes(r: CodecReader*) -> string {
   var v: CodecCborValue;
   var empty: string;
@@ -449,7 +433,6 @@ export fn codec_cbor_read_text(r: CodecReader*) -> string {
   return empty;
 }
 
-// A definite-length array or map header: its count.
 export fn codec_cbor_read_array(r: CodecReader*) -> int64 {
   var v: CodecCborValue;
   if (!codec_cbor_want(r, &v)) { return 0; }

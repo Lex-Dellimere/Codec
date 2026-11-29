@@ -5,7 +5,6 @@ import "std/mem";
 import "std/strbuf";
 import "std/arena";
 
-// Renders one decoded value in the same text form tools/msgpack_suite.py writes.
 fn mp_dump(r: CodecReader*, out: StrBuf*) {
   var v: CodecMpValue;
   if (!codec_mp_read(r, &v)) {
@@ -80,7 +79,6 @@ fn dump_hex(out: StrBuf*, s: string) {
   strbuf_append_string(out, h);
 }
 
-// Reads one value and writes it back with the writer: the canonical form.
 fn mp_copy(r: CodecReader*, b: CodecBuf*) {
   var v: CodecMpValue;
   if (!codec_mp_read(r, &v)) { return; }
@@ -150,7 +148,6 @@ fn main() -> int32 {
   }
   t_eq("suite cases", cases, 233);
 
-  // Round trips the suite does not cover.
   codec_buf_clear(&b);
   codec_mp_timestamp(&b, -1, 999999999);
   codec_mp_timestamp(&b, (int64)1 << 34, 0);
@@ -176,13 +173,11 @@ fn main() -> int32 {
   var ext: string = codec_mp_read_ext(&r2, &et);
   t_ok("ext16", et == 5 && ext.length == 300 && r2.err == 0 && codec_rd_done(&r2));
 
-  // Wrong type is an error, not a crash.
   var r3: CodecReader;
   codec_rd_init(&r3, b.data, b.len);
   codec_mp_read_str(&r3);
   t_eq("type error", (int64)r3.err, (int64)CODEC_ERR_TYPE);
 
-  // Bad input.
   check_err("unused c1", "c1", CODEC_ERR_INVALID);
   check_err("empty", "", CODEC_ERR_TRUNCATED);
   check_err("str8 short", "d905616263", CODEC_ERR_TRUNCATED);
@@ -192,7 +187,6 @@ fn main() -> int32 {
   check_err("trailing bytes", "c0c0", CODEC_ERR_INVALID);
   check_err("ext32 short", "c9000000ff01", CODEC_ERR_TRUNCATED);
 
-  // Depth: 600 nested one-item arrays.
   var deep: CodecBuf;
   codec_buf_init(&deep, 0);
   for i in 0..600 { codec_mp_array(&deep, 1); }

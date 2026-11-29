@@ -1,10 +1,4 @@
 // codec_protoc: compiles .proto files to Mettle.
-//
-//   codec_protoc [-I DIR]... [--out DIR] [--prefix NAME] [--runtime PATH] FILE.proto...
-//
-// FILE names are import paths, found in the -I directories (default "."),
-// just as protoc takes them. Every file they import is generated too.
-// The output for a/b.proto is OUT/a/b_pb.mettle.
 import "std/io";
 import "std/mem";
 import "std/file";
@@ -20,7 +14,6 @@ fn usage() -> int32 {
 }
 
 fn write_file(path: string, text: string) -> bool {
-  // Make the parent directory.
   var i: int64 = (int64)path.length - 1;
   while (i > 0 && path.chars[i] != 47) { i = i - 1; }
   if (i > 0) {

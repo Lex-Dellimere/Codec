@@ -1,11 +1,5 @@
-// Fuzzing every decoder with mutated and random input. Each input is placed
-// so its last byte sits right before a page with no access, so reading even
-// one byte past the end crashes the test. A decoder may reject input, but it
-// must never crash, hang or read out of bounds, and what it accepts must
-// re-encode to something it accepts again.
-//
-// CODEC_FUZZ_ITERS sets the rounds per target (default 3000); `mbuild fuzz`
-// runs many more.
+// Fuzzing every decoder: inputs end at a guard page, so a read past the end crashes the test.
+// What a decoder accepts must re-encode to something it accepts again. CODEC_FUZZ_ITERS sets the rounds per target.
 import "codec/codec";
 import "codec/derive";
 import "codec/proto/compiler/desc";
@@ -44,7 +38,6 @@ fn guard_init() {
   os_mem_protect_noaccess((cstring)g_guard, page);
 }
 
-// Copies bytes so they end at the guard page; returns the view.
 fn guarded(p: uint8*, n: int64) -> string {
   if (n > GUARD_SPAN) { n = GUARD_SPAN; }
   var dst: uint8* = g_guard - n;
@@ -57,7 +50,6 @@ fn guarded(p: uint8*, n: int64) -> string {
 
 const INTERESTING: uint8[8] = [0, 1, 0x7f, 0x80, 0xff, 0xc0, 0xdd, 0x0a];
 
-// A mutated copy of seed in buf (capacity cap). Returns its length.
 fn mutate(seed: string, buf: uint8*, cap: int64) -> int64 {
   var n: int64 = (int64)seed.length;
   if (n > cap) { n = cap; }
@@ -128,7 +120,6 @@ fn fuzz_msgpack(iters: int64, seed: string) {
     }
     var in: string = guarded(buf, n);
     var err: int32 = codec_mp_check(in.chars, n, CODEC_MP_DEPTH);
-    // Typed reads in a random order must stop cleanly.
     var r: CodecReader;
     codec_rd_init_string(&r, in);
     var v: CodecMpValue;
@@ -148,7 +139,6 @@ fn fuzz_msgpack(iters: int64, seed: string) {
       }
       steps = steps + 1;
     }
-    // Typed struct read; if it succeeds, writing and reading again must work.
     var o: FzOuter;
     codec_rd_init_string(&r, in);
     if (FzOuter_mp_read(&o, &r)) {
@@ -186,7 +176,6 @@ fn fuzz_proto(iters: int64, seed: string) {
     var p: Person;
     if (Person_decode(&p, in) == CODEC_OK) {
       accepted = accepted + 1;
-      // What decodes must encode, decode again and encode the same.
       var once: string = Person_serialize(&p, &w);
       var q: Person;
       t_ok("proto re-decode", Person_decode(&q, once) == CODEC_OK);
@@ -209,7 +198,6 @@ fn fuzz_json(iters: int64) {
   for it in 0..iters {
     var n: int64 = below(64);
     for i in 0..n {
-      // Mostly ASCII, some control bytes and UTF-8 pieces.
       var x: uint64 = rnd();
       buf[i] = (uint8)(32 + (int64)(x % 95));
       if (x % 7 == 0) { buf[i] = (uint8)(x >> 8); }
@@ -289,7 +277,6 @@ fn fuzz_proto_parser(iters: int64, seed: string) {
     if (codec_pbc_parse(&set, 0)) {
       codec_pbc_resolve(&set);
     }
-    // The set's memory is left to the process; this loop only checks safety.
   }
   free(buf);
 }
@@ -369,7 +356,6 @@ fn main() -> int32 {
   var proto_text: string = t_read_file("tests/proto/basic.proto");
   fuzz_proto_parser(iters / 4, proto_text);
 
-  // Random bytes into the varint reader.
   var vb: uint8[16];
   for it in 0..iters {
     var n: int64 = below(12);

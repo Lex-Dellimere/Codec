@@ -1,5 +1,5 @@
-// Reads float bit patterns (hex, one per line) on stdin and prints each one
-// formatted, for tools/float_check.py. A line starting with "s" is a float32.
+// Reads float bit patterns (hex, one per line) on stdin and prints each formatted, for tools/float_check.py.
+// A line starting with "s" is a float32.
 import "codec/json/float";
 import "std/io";
 import "std/mem";

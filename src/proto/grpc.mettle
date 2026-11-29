@@ -1,7 +1,4 @@
-// gRPC message framing on top of std/http2. A gRPC message on an HTTP/2
-// stream is a 5-byte prefix (a compressed flag and a big-endian length) and
-// the protobuf bytes. Generated service code calls these; std/http2's
-// h2_grpc_read splits incoming DATA into H2GrpcMessage values.
+// gRPC message framing on std/http2: a 5-byte prefix (compressed flag, big-endian length), then the protobuf bytes.
 import "std/http2";
 import "codec/core/status";
 import "codec/core/rev";
@@ -20,7 +17,6 @@ export fn codec_grpc_frame(w: CodecRev*, mark: int64) {
   h2_grpc_write_prefix(p, n, false);
 }
 
-// The protobuf bytes of a message h2_grpc_read found, as a view.
 export fn codec_grpc_payload(m: H2GrpcMessage*) -> string {
   var s: string;
   s.chars = m->data;

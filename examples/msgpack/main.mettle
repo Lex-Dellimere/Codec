@@ -1,5 +1,4 @@
-// MessagePack: a struct with @codec_derive, then the low-level writer and
-// reader for data with no fixed shape.
+// MessagePack: a struct with @codec_derive, then the low-level writer and reader.
 import "codec/codec";
 import "codec/derive";
 import "std/io";
@@ -32,7 +31,6 @@ fn main() -> int32 {
   }
   println("read back: {back.name} (id {back.id}, {back.tags.len} tag)");
 
-  // By hand: an array holding a timestamp and a map.
   codec_buf_clear(&b);
   codec_mp_array(&b, 2);
   codec_mp_timestamp(&b, 1762300000, 500);

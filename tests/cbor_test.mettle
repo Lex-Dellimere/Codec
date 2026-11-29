@@ -14,7 +14,6 @@ fn hex64(out: StrBuf*, bits: uint64) {
   }
 }
 
-// Renders one item in the form tools/cbor_vectors.py writes.
 fn cbor_dump(r: CodecReader*, out: StrBuf*) {
   var v: CodecCborValue;
   if (!codec_cbor_read(r, &v)) {
@@ -83,7 +82,6 @@ fn dump_items(r: CodecReader*, out: StrBuf*, v: CodecCborValue*, open: string, c
   strbuf_append_string(out, close);
 }
 
-// Reads one item and writes it back with the writer (preferred serialization).
 fn cbor_copy(r: CodecReader*, b: CodecBuf*) {
   var v: CodecCborValue;
   if (!codec_cbor_read(r, &v)) { return; }
@@ -149,7 +147,6 @@ fn main() -> int32 {
   }
   t_eq("vectors", cases, 81);
 
-  // Floats pick the shortest width that keeps the value.
   codec_buf_clear(&b);
   codec_cbor_float(&b, 0.1);
   codec_cbor_float(&b, 1.5);
@@ -158,7 +155,6 @@ fn main() -> int32 {
   codec_cbor_float(&b, codec_bits_f64(0x7ff8000000000000));
   t_bytes("float widths", codec_buf_view(&b), "fb3fb999999999999a" + "f93e00" + "fa47c35000" + "f90001" + "f97e00");
 
-  // Typed reads.
   codec_buf_clear(&b);
   codec_cbor_map(&b, 2);
   codec_cbor_text(&b, "alg");
@@ -173,7 +169,6 @@ fn main() -> int32 {
   t_eq("int 1", codec_cbor_read_int(&r2), 1);
   t_ok("bytes", codec_cbor_read_bytes(&r2).length == 3 && r2.err == 0 && codec_rd_done(&r2));
 
-  // Bad input.
   check_err("reserved ai 28", "1c", CODEC_ERR_INVALID);
   check_err("stray break", "ff", CODEC_ERR_INVALID);
   check_err("indefinite int", "1f", CODEC_ERR_INVALID);

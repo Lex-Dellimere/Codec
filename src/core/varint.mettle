@@ -1,6 +1,4 @@
-// Varints, zigzag and fixed-width integers: the building blocks of protobuf,
-// MessagePack and CBOR. The put functions write to raw memory the caller has
-// already made room for; the size functions say how much room is needed.
+// Varints, zigzag and fixed-width integers. The put functions write to memory the caller has sized.
 
 // Bytes a varint takes: 1 to 10.
 @inline export fn codec_varint_size(v: uint64) -> int64 {
@@ -13,7 +11,7 @@
   return n;
 }
 
-// Writes v as a varint at p (LEB128, low 7 bits first). Returns the bytes written.
+// Writes v as a varint (LEB128) at p. Returns the bytes written.
 @inline export fn codec_put_varint(p: uint8*, v: uint64) -> int64 {
   if (v < 128) {
     p[0] = (uint8)v;
@@ -29,7 +27,7 @@
   return n + 1;
 }
 
-// Zigzag maps signed to unsigned so small negatives stay short: 0,-1,1,-2 -> 0,1,2,3.
+// Zigzag maps signed to unsigned so small negatives stay short.
 @inline export fn codec_zigzag64(v: int64) -> uint64 {
   return ((uint64)v << 1) ^ (uint64)(v >> 63);
 }
@@ -43,7 +41,6 @@
   return (int32)(v >> 1) ^ -((int32)(v & 1));
 }
 
-// Little-endian stores and loads.
 @inline export fn codec_put_le32(p: uint8*, v: uint32) {
   p[0] = (uint8)v;
   p[1] = (uint8)(v >> 8);
@@ -61,7 +58,6 @@
   return (uint64)codec_get_le32(p) | ((uint64)codec_get_le32(p + 4) << 32);
 }
 
-// Big-endian stores and loads (MessagePack, CBOR, network order).
 @inline export fn codec_put_be16(p: uint8*, v: uint16) {
   p[0] = (uint8)(v >> 8);
   p[1] = (uint8)v;
@@ -86,13 +82,11 @@
   return ((uint64)codec_get_be32(p) << 32) | (uint64)codec_get_be32(p + 4);
 }
 
-// Float bits, without changing the bits (NaN payloads survive).
 @inline export fn codec_f64_bits(f: float64) -> uint64 { return *(uint64*)&f; }
 @inline export fn codec_f32_bits(f: float32) -> uint32 { return *(uint32*)&f; }
 @inline export fn codec_bits_f64(b: uint64) -> float64 { return *(float64*)&b; }
 @inline export fn codec_bits_f32(b: uint32) -> float32 { return *(float32*)&b; }
 
-// Checks the registry runs with `mettle test`.
 @test fn codec_test_varint_size() -> int32 {
   if (codec_varint_size(0) != 1 || codec_varint_size(127) != 1 || codec_varint_size(128) != 2) { return 1; }
   if (codec_varint_size(0xffffffffffffffff) != 10) { return 2; }
