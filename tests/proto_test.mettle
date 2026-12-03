@@ -1,5 +1,6 @@
 // generated protobuf code: round trips, known bytes, merging, unknown fields, bad input and limits.
 import "codec/codec";
+import "codec/proto/compiler/layout";
 import "gen/basic_pb";
 import "tutil";
 import "std/mem";
@@ -140,6 +141,40 @@ fn main() -> int32 {
   t_eq("grpc read", (int64)Directory_Lookup_read_request(&gm, &got), 0);
   t_ok("grpc value", got.id == 1);
   t_ok("grpc path", Directory_Lookup_PATH == "/demo.v1.Directory/Lookup");
+
+  var short_line: string = "  x = f(1, 2);";
+  t_ok("layout short", codec_pbc_layout(short_line) == short_line);
+  var args: string = "first_argument_name, second_argument_name, third_argument_name_here";
+  var call: string = "  var r: int32 = some_function_with_a_long_name(" + args + ");";
+  var call_want: string = "  var r: int32 = some_function_with_a_long_name(\n" +
+      "    first_argument_name,\n" +
+      "    second_argument_name,\n" +
+      "    third_argument_name_here\n" +
+      "  );";
+  t_ok("layout call", codec_pbc_layout(call) == call_want);
+  var cond: string = "  if (first_condition_name_here == 1 && second_condition_name_here == 2 && " +
+      "third_condition_name_here == 3) {{";
+  var cond_want: string = "  if (\n" +
+      "    first_condition_name_here == 1 &&\n" +
+      "    second_condition_name_here == 2 &&\n" +
+      "    third_condition_name_here == 3\n" +
+      "  ) {{";
+  t_ok("layout cond", codec_pbc_layout(cond) == cond_want);
+  var head: string = "  if (a_long_condition_name(argument_one, argument_two, argument_three_x)) ";
+  var body: string = head + "{{ return some_long_value_name_here; }";
+  var body_want: string = head + "{{\n" +
+      "    return some_long_value_name_here;\n" +
+      "  }";
+  t_ok("layout body", codec_pbc_layout(body) == body_want);
+  var name: string = "export const Some_Long_Service_Name_Here_Method_Name_PATH: string =";
+  var path: string = name + " \"/some.package.name.Service/Method\";";
+  var path_want: string = name + "\n    \"/some.package.name.Service/Method\";";
+  t_ok("layout const", codec_pbc_layout(path) == path_want);
+  var words: string = "// rpc some.package.Service.Method: SomeLongRequestMessageName -> ";
+  var tail: string = "SomeLongResponseMessageName (bidirectional streaming) and more";
+  var note_want: string = words + "SomeLongResponseMessageName\n" +
+      "// (bidirectional streaming) and more";
+  t_ok("layout comment", codec_pbc_layout(words + tail) == note_want);
 
   Person_free(&q);
   Person_free(&u);

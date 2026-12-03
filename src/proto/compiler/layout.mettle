@@ -1,0 +1,322 @@
+// wraps one generated source line that runs past 100 columns.
+import "std/mem";
+import "codec/core/list";
+
+const LAY_WIDTH: int64 = 100;
+
+fn lay_view(s: string, from: int64, to: int64) -> string {
+  var r: string;
+  r.chars = s.chars + from;
+  r.length = (uint64)(to - from);
+  return r;
+}
+
+fn lay_pad(n: int64) -> string {
+  var s: string = "";
+  for i in 0..n { s = s + " "; }
+  return s;
+}
+
+fn lay_trim(s: string) -> string {
+  var a: int64 = 0;
+  var b: int64 = (int64)s.length;
+  while (a < b && s.chars[a] == 32) { a = a + 1; }
+  while (b > a && s.chars[b - 1] == 32) { b = b - 1; }
+  return lay_view(s, a, b);
+}
+
+fn lay_at(s: string, at: int64, pat: string) -> bool {
+  if (at + (int64)pat.length > (int64)s.length) { return false; }
+  for k in 0..pat.length {
+    if (s.chars[at + (int64)k] != pat.chars[k]) { return false; }
+  }
+  return true;
+}
+
+// bracket depth of each byte, or -1 inside a string literal. brackets carry the outer depth.
+fn lay_depths(s: string) -> int64* {
+  var n: int64 = (int64)s.length;
+  var d: int64* = (int64*)malloc((n + 1) * 8);
+  var depth: int64 = 0;
+  var i: int64 = 0;
+  while (i < n) {
+    var c: int32 = (int32)s.chars[i];
+    if (c == 34) {
+      d[i] = -1;
+      i = i + 1;
+      while (i < n && (int32)s.chars[i] != 34) {
+        if ((int32)s.chars[i] == 92 && i + 1 < n) {
+          d[i] = -1;
+          i = i + 1;
+        }
+        d[i] = -1;
+        i = i + 1;
+      }
+      if (i < n) {
+        d[i] = -1;
+        i = i + 1;
+      }
+      continue;
+    }
+    if (c == 41 || c == 93 || c == 125) { depth = depth - 1; }
+    d[i] = depth;
+    if (c == 40 || c == 91 || c == 123) { depth = depth + 1; }
+    i = i + 1;
+  }
+  return d;
+}
+
+fn lay_find(s: string, d: int64*, pat: string) -> int64 {
+  for i in 0..(int64)s.length {
+    if (d[i] == 0 && lay_at(s, i, pat)) { return i; }
+  }
+  return -1;
+}
+
+fn lay_match(s: string, d: int64*, open: int64) -> int64 {
+  for i in (open + 1)..(int64)s.length {
+    if (d[i] == 0 && (s.chars[i] == 41 || s.chars[i] == 93 || s.chars[i] == 125)) { return i; }
+  }
+  return -1;
+}
+
+// splits s at each top-level pat. the pieces are trimmed. returns how many there are.
+fn lay_pieces(s: string, pat: string, out: CodecList<string>*) -> int64 {
+  var d: int64* = lay_depths(s);
+  var start: int64 = 0;
+  var i: int64 = 0;
+  var n: int64 = (int64)s.length;
+  while (i < n) {
+    if (d[i] == 0 && lay_at(s, i, pat)) {
+      codec_list_push(out, lay_trim(lay_view(s, start, i)));
+      i = i + (int64)pat.length;
+      start = i;
+      continue;
+    }
+    i = i + 1;
+  }
+  free(d);
+  if (out->len == 0) { return 0; }
+  codec_list_push(out, lay_trim(lay_view(s, start, n)));
+  return out->len;
+}
+
+fn lay_is_cond(head: string) -> bool {
+  var h: string = lay_trim(lay_view(head, 0, (int64)head.length - 1));
+  var n: int64 = (int64)h.length;
+  if (n >= 2 && lay_at(h, n - 2, "if")) { return n == 2 || h.chars[n - 3] == 32; }
+  if (n >= 5 && lay_at(h, n - 5, "while")) { return n == 5 || h.chars[n - 6] == 32; }
+  return false;
+}
+
+fn lay_expr(out: CodecList<string>*, ind: int64, e: string, suffix: string) {
+  var text: string = lay_pad(ind) + e + suffix;
+  if ((int64)text.length <= LAY_WIDTH) {
+    codec_list_push(out, text);
+    return;
+  }
+  var logic: CodecList<string>;
+  var lop: string = "||";
+  var lcount: int64 = lay_pieces(e, " || ", &logic);
+  if (lcount < 2) {
+    codec_list_free(&logic);
+    lop = "&&";
+    lcount = lay_pieces(e, " && ", &logic);
+  }
+  if (lcount >= 2) {
+    for k in 0..lcount {
+      if (k < lcount - 1) {
+        lay_expr(out, ind, logic.data[k], " " + lop);
+      } else {
+        lay_expr(out, ind, logic.data[k], suffix);
+      }
+    }
+    codec_list_free(&logic);
+    return;
+  }
+  codec_list_free(&logic);
+  var ops: string[6] = [" == ", " != ", " <= ", " >= ", " < ", " > "];
+  for oi in 0..6 {
+    var cmp: CodecList<string>;
+    var cn: int64 = lay_pieces(e, ops[oi], &cmp);
+    if (cn >= 2) {
+      var word: string = lay_trim(ops[oi]);
+      for k in 0..cn {
+        if (k < cn - 1) {
+          lay_expr(out, ind, cmp.data[k], " " + word);
+        } else {
+          lay_expr(out, ind, cmp.data[k], suffix);
+        }
+      }
+      codec_list_free(&cmp);
+      return;
+    }
+    codec_list_free(&cmp);
+  }
+  lay_group(out, ind, e, suffix);
+}
+
+// a condition split in two or more operands puts each on its own line.
+fn lay_cond(out: CodecList<string>*, ind: int64, e: string) {
+  var parts: CodecList<string>;
+  var op: string = "||";
+  var n: int64 = lay_pieces(e, " || ", &parts);
+  if (n < 2) {
+    codec_list_free(&parts);
+    op = "&&";
+    n = lay_pieces(e, " && ", &parts);
+  }
+  if (n < 2) {
+    codec_list_free(&parts);
+    lay_expr(out, ind, e, "");
+    return;
+  }
+  for k in 0..n {
+    if (k < n - 1) {
+      lay_expr(out, ind, parts.data[k], " " + op);
+    } else {
+      lay_expr(out, ind, parts.data[k], "");
+    }
+  }
+  codec_list_free(&parts);
+}
+
+// breaks at the first bracket group with one item per line.
+fn lay_group(out: CodecList<string>*, ind: int64, t: string, suffix: string) {
+  var d: int64* = lay_depths(t);
+  var open: int64 = lay_find(t, d, "(");
+  var close: int64 = -1;
+  if (open >= 0) { close = lay_match(t, d, open); }
+  free(d);
+  var inner: string = "";
+  if (close > 0) { inner = lay_trim(lay_view(t, open + 1, close)); }
+  if (close < 0 || inner.length == 0) {
+    codec_list_push(out, lay_pad(ind) + t + suffix);
+    return;
+  }
+  var head: string = lay_view(t, 0, open + 1);
+  codec_list_push(out, lay_pad(ind) + head);
+  if (lay_is_cond(head)) {
+    lay_cond(out, ind + 2, inner);
+  } else {
+    var items: CodecList<string>;
+    var n: int64 = lay_pieces(inner, ",", &items);
+    if (n == 0) {
+      lay_expr(out, ind + 2, inner, "");
+    }
+    for k in 0..n {
+      if (k < n - 1) {
+        lay_expr(out, ind + 2, items.data[k], ",");
+      } else {
+        lay_expr(out, ind + 2, items.data[k], "");
+      }
+    }
+    codec_list_free(&items);
+  }
+  codec_list_push(out, lay_pad(ind) + lay_view(t, close, (int64)t.length) + suffix);
+}
+
+fn lay_has_comment(t: string, d: int64*) -> bool {
+  for i in 0..((int64)t.length - 1) {
+    if (d[i] >= 0 && t.chars[i] == 47 && t.chars[i + 1] == 47) { return true; }
+  }
+  return false;
+}
+
+fn lay_line(out: CodecList<string>*, ind: int64, t: string) {
+  if (ind + (int64)t.length <= LAY_WIDTH) {
+    codec_list_push(out, lay_pad(ind) + t);
+    return;
+  }
+  var d: int64* = lay_depths(t);
+  var n: int64 = (int64)t.length;
+  if (lay_has_comment(t, d)) {
+    free(d);
+    codec_list_push(out, lay_pad(ind) + t);
+    return;
+  }
+  var ob: int64 = lay_find(t, d, "{{");
+  if (ob >= 0 && ob < n - 1 && t.chars[n - 1] == 125) {
+    var body: string = lay_trim(lay_view(t, ob + 1, n - 1));
+    var stmts: CodecList<string>;
+    var sn: int64 = lay_pieces(body, ";", &stmts);
+    free(d);
+    if (sn < 2 || stmts.data[sn - 1].length != 0) {
+      codec_list_free(&stmts);
+      codec_list_push(out, lay_pad(ind) + t);
+      return;
+    }
+    lay_line(out, ind, lay_trim(lay_view(t, 0, ob + 1)));
+    for k in 0..(sn - 1) {
+      lay_line(out, ind + 2, stmts.data[k] + ";");
+    }
+    codec_list_free(&stmts);
+    codec_list_push(out, lay_pad(ind) + "}");
+    return;
+  }
+  var open: int64 = lay_find(t, d, "(");
+  var eq: int64 = lay_find(t, d, " = ");
+  free(d);
+  if (open >= 0) {
+    lay_group(out, ind, t, "");
+    return;
+  }
+  if (eq >= 0) {
+    var head: string = lay_view(t, 0, eq + 2);
+    var rest: string = lay_trim(lay_view(t, eq + 3, n));
+    if (ind + (int64)head.length <= LAY_WIDTH && ind + 4 + (int64)rest.length <= LAY_WIDTH) {
+      codec_list_push(out, lay_pad(ind) + head);
+      codec_list_push(out, lay_pad(ind + 4) + rest);
+      return;
+    }
+  }
+  codec_list_push(out, lay_pad(ind) + t);
+}
+
+fn lay_comment(out: CodecList<string>*, ind: int64, t: string) {
+  var words: CodecList<string>;
+  var rest: string = lay_view(t, 2, (int64)t.length);
+  var from: int64 = 0;
+  for i in 0..(int64)rest.length {
+    if (rest.chars[i] == 32) {
+      codec_list_push(&words, lay_view(rest, from, i));
+      from = i + 1;
+    }
+  }
+  codec_list_push(&words, lay_view(rest, from, (int64)rest.length));
+  var wn: int64 = words.len;
+  var cur: string = lay_pad(ind) + "//";
+  var base: int64 = (int64)cur.length;
+  for k in 0..wn {
+    var w: string = words.data[k];
+    if (w.length == 0) { continue; }
+    if ((int64)cur.length > base && (int64)cur.length + 1 + (int64)w.length > LAY_WIDTH) {
+      codec_list_push(out, cur);
+      cur = lay_pad(ind) + "//";
+    }
+    cur = cur + " " + w;
+  }
+  codec_list_push(out, cur);
+  codec_list_free(&words);
+}
+
+// returns text unchanged when it fits in 100 columns, else the same line wrapped.
+export fn codec_pbc_layout(text: string) -> string {
+  if ((int64)text.length <= LAY_WIDTH) { return text; }
+  var ind: int64 = 0;
+  while (ind < (int64)text.length && text.chars[ind] == 32) { ind = ind + 1; }
+  var t: string = lay_view(text, ind, (int64)text.length);
+  var out: CodecList<string>;
+  if (t.length >= 2 && t.chars[0] == 47 && t.chars[1] == 47) {
+    lay_comment(&out, ind, t);
+  } else {
+    lay_line(&out, ind, t);
+  }
+  var joined: string = "";
+  for k in 0..out.len {
+    if (k > 0) { joined = joined + "\n"; }
+    joined = joined + out.data[k];
+  }
+  codec_list_free(&out);
+  return joined;
+}

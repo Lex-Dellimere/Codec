@@ -4,6 +4,7 @@ import "std/mem";
 import "codec/core/list";
 import "codec/core/buf";
 import "codec/proto/compiler/desc";
+import "codec/proto/compiler/layout";
 
 struct CodecPbcGen {
   set: CodecPbcSet*;
@@ -12,7 +13,7 @@ struct CodecPbcGen {
 }
 
 fn ln(g: CodecPbcGen*, s: string) {
-  codec_buf_string(&g->out, s);
+  codec_buf_string(&g->out, codec_pbc_layout(s));
   codec_buf_byte(&g->out, (uint8)10);
 }
 
@@ -161,7 +162,6 @@ fn codec_pbc_raw_stmt(kind: int32, v: string) -> string {
     case 5: { return "codec_rev_varint(w, (uint64)(int64){v});"; }
     case 6: { return "codec_rev_le64(w, {v});"; }
     case 7: { return "codec_rev_le32(w, {v});"; }
-    case 8: { return "if ({v}) {{ codec_rev_byte(w, (uint8)1); } else {{ codec_rev_byte(w, (uint8)0); }"; }
     case 13: { return "codec_rev_varint(w, (uint64){v});"; }
     case 14: { return "codec_rev_varint(w, (uint64)(int64){v});"; }
     case 15: { return "codec_rev_le32(w, (uint32){v});"; }
@@ -300,7 +300,7 @@ fn codec_pbc_gen_encode(g: CodecPbcGen*, mi: int32) {
         ln(g, "    var mk: int64 = codec_rev_len(w);");
         ln(g, "    var i: int64 = {v}.len - 1;");
         ln(g, "    while (i >= 0) {{");
-        ln(g, "      " + codec_pbc_raw_stmt(f->kind, v + ".data[i]"));
+        codec_pbc_gen_raw(g, "      ", f->kind, v + ".data[i]");
         ln(g, "      i = i - 1;");
         ln(g, "    }");
         ln(g, "    codec_pb_put_len(w, {num}, mk);");
@@ -365,7 +365,7 @@ fn codec_pbc_gen_encode(g: CodecPbcGen*, mi: int32) {
   free(order);
   ln(g, "}");
   ln(g, "");
-  ln(g, "// Encodes m into w (emptied first) and returns the bytes, a view into w.");
+  ln(g, "// encodes m into w (emptied first) and returns the bytes, a view into w.");
   ln(g, "export fn {name}_serialize(m: {name}*, w: CodecRev*) -> string {{");
   ln(g, "  codec_rev_clear(w);");
   ln(g, "  {name}_encode(m, w);");
@@ -392,11 +392,30 @@ fn codec_pbc_closed_enum(g: CodecPbcGen*, f: CodecPbcField*) -> bool {
   return f->kind == CODEC_PBT_ENUM && g->set->enums.data[f->ref].closed;
 }
 
+fn codec_pbc_gen_nomem(g: CodecPbcGen*, indent: string, cond: string) {
+  ln(g, indent + "if ({cond}) {{");
+  ln(g, indent + "  codec_rd_fail(r, CODEC_ERR_NOMEM);");
+  ln(g, indent + "  return false;");
+  ln(g, indent + "}");
+}
+
+fn codec_pbc_gen_raw(g: CodecPbcGen*, indent: string, kind: int32, v: string) {
+  if (kind == CODEC_PBT_BOOL) {
+    ln(g, indent + "if ({v}) {{");
+    ln(g, indent + "  codec_rev_byte(w, (uint8)1);");
+    ln(g, indent + "} else {{");
+    ln(g, indent + "  codec_rev_byte(w, (uint8)0);");
+    ln(g, indent + "}");
+    return;
+  }
+  ln(g, indent + codec_pbc_raw_stmt(kind, v));
+}
+
 fn codec_pbc_gen_keep(g: CodecPbcGen*, indent: string) {
   ln(g, indent + "var kept: string;");
   ln(g, indent + "kept.chars = r->data + start;");
   ln(g, indent + "kept.length = (uint64)(r->pos - start);");
-  ln(g, indent + "if (!codec_list_push(&m->_unknown, kept)) {{ codec_rd_fail(r, CODEC_ERR_NOMEM); return false; }");
+  codec_pbc_gen_nomem(g, indent, "!codec_list_push(&m->_unknown, kept)");
 }
 
 fn codec_pbc_gen_sub_message(g: CodecPbcGen*, m: CodecPbcMessage*, f: CodecPbcField*, v: string) {
@@ -416,7 +435,7 @@ fn codec_pbc_gen_sub_message(g: CodecPbcGen*, m: CodecPbcMessage*, f: CodecPbcFi
   if (group) { end = "{num}"; }
   if (f->label == CODEC_PBL_REPEATED) {
     ln(g, "        var item: {tn};");
-    ln(g, "        if (!codec_list_push(&{v}, item)) {{ codec_rd_fail(r, CODEC_ERR_NOMEM); return false; }");
+    codec_pbc_gen_nomem(g, "        ", "!codec_list_push(&{v}, item)");
     ln(g, "        var last: int64 = {v}.len - 1;");
     ln(g, "        if (!{tn}_read(&{v}.data[last], {reader}, depth - 1, {end})) {{");
     if (!group) { ln(g, "          codec_rd_fail(r, sub.err);"); }
@@ -448,7 +467,7 @@ fn codec_pbc_gen_sub_message(g: CodecPbcGen*, m: CodecPbcMessage*, f: CodecPbcFi
     }
     ln(g, "        if ({v} == 0) {{");
     ln(g, "          {v} = new {tn};");
-    ln(g, "          if ({v} == 0) {{ codec_rd_fail(r, CODEC_ERR_NOMEM); return false; }");
+    codec_pbc_gen_nomem(g, "          ", "{v} == 0");
     ln(g, "        }");
     ln(g, "        if (!{tn}_read({v}, {reader}, depth - 1, {end})) {{");
     if (!group) { ln(g, "          codec_rd_fail(r, sub.err);"); }
@@ -462,7 +481,7 @@ fn codec_pbc_gen_read(g: CodecPbcGen*, mi: int32) {
   var m: CodecPbcMessage* = codec_pbc_msg(g->set, mi);
   var name: string = m->mettle;
   ln(g, "");
-  ln(g, "// Merges fields from r into m. `group` is the field number of the group");
+  ln(g, "// merges fields from r into m. `group` is the field number of the group");
   ln(g, "// being read (0 for a whole message): its end tag stops the read.");
   ln(g, "export fn {name}_read(m: {name}*, r: CodecReader*, depth: int32, group: int32) -> bool {{");
   ln(g, "  if (depth <= 0) {{");
@@ -497,7 +516,7 @@ fn codec_pbc_gen_read(g: CodecPbcGen*, mi: int32) {
         ln(g, "          continue;");
         ln(g, "        }");
       }
-      ln(g, "        if (!codec_list_push(&{v}, x)) {{ codec_rd_fail(r, CODEC_ERR_NOMEM); return false; }");
+      codec_pbc_gen_nomem(g, "        ", "!codec_list_push(&{v}, x)");
       ln(g, "      }");
       if (codec_pbc_packable(f->kind)) {
         // packed form. accepted whatever the field's own packing is.
@@ -511,9 +530,10 @@ fn codec_pbc_gen_read(g: CodecPbcGen*, mi: int32) {
         ln(g, "          var y: {et} = {rd2};");
         if (codec_pbc_closed_enum(g, f)) {
           var en2: string = g->set->enums.data[f->ref].mettle;
-          ln(g, "          if (!{en2}_valid(y)) {{ continue; }   // unknown values in a packed proto2 enum are dropped");
+          ln(g, "          // unknown values in a packed proto2 enum are dropped");
+          ln(g, "          if (!{en2}_valid(y)) {{ continue; }");
         }
-        ln(g, "          if (!codec_list_push(&{v}, y)) {{ codec_rd_fail(r, CODEC_ERR_NOMEM); return false; }");
+        codec_pbc_gen_nomem(g, "          ", "!codec_list_push(&{v}, y)");
         ln(g, "        }");
         ln(g, "        if (sub.err != CODEC_OK) {{");
         ln(g, "          codec_rd_fail(r, sub.err);");
@@ -561,8 +581,8 @@ fn codec_pbc_gen_read(g: CodecPbcGen*, mi: int32) {
   ln(g, "  return r->err == CODEC_OK;");
   ln(g, "}");
   ln(g, "");
-  ln(g, "// Merges the message in `data` into m. Strings and bytes in m point into");
-  ln(g, "// `data`, so keep it alive while m is in use. Returns CODEC_OK or an error.");
+  ln(g, "// merges the message in `data` into m. strings and bytes in m point into");
+  ln(g, "// `data`, so keep it alive while m is in use. returns CODEC_OK or an error.");
   ln(g, "export fn {name}_decode(m: {name}*, data: string) -> int32 {{");
   ln(g, "  var r: CodecReader;");
   ln(g, "  codec_rd_init_string(&r, data);");
@@ -579,7 +599,7 @@ fn codec_pbc_gen_check(g: CodecPbcGen*, mi: int32) {
   var m: CodecPbcMessage* = codec_pbc_msg(g->set, mi);
   var name: string = m->mettle;
   ln(g, "");
-  ln(g, "// True when every proto2 required field, here and in nested messages, is set.");
+  ln(g, "// true when every proto2 required field, here and in nested messages, is set.");
   ln(g, "export fn {name}_check(m: {name}*) -> bool {{");
   for i in 0..m->fields.len {
     var f: CodecPbcField* = &m->fields.data[i];
@@ -668,7 +688,7 @@ fn codec_pbc_gen_init_free(g: CodecPbcGen*, mi: int32) {
   var m: CodecPbcMessage* = codec_pbc_msg(g->set, mi);
   var name: string = m->mettle;
   ln(g, "");
-  ln(g, "// Zeroes m and sets proto2 default values (has_ flags stay false).");
+  ln(g, "// zeroes m and sets proto2 default values (has_ flags stay false).");
   ln(g, "export fn {name}_init(m: {name}*) {{");
   ln(g, "  mem_zero((cstring)m, sizeof({name}));");
   for i in 0..m->fields.len {
@@ -680,8 +700,8 @@ fn codec_pbc_gen_init_free(g: CodecPbcGen*, mi: int32) {
   }
   ln(g, "}");
   ln(g, "");
-  ln(g, "// Frees the memory decoding allocated in m (nested messages and lists).");
-  ln(g, "// Strings point into the decoded input and are not freed.");
+  ln(g, "// frees the memory decoding allocated in m (nested messages and lists).");
+  ln(g, "// strings point into the decoded input and are not freed.");
   ln(g, "export fn {name}_free(m: {name}*) {{");
   for i in 0..m->fields.len {
     var f: CodecPbcField* = &m->fields.data[i];
@@ -721,7 +741,7 @@ fn codec_pbc_gen_service(g: CodecPbcGen*, si: int64) {
     ln(g, "// rpc {s->full}.{md->name}: {tin} -> {tout} ({kind})");
     ln(g, "export const {base}_PATH: string = \"/{s->full}/{md->name}\";");
     ln(g, "");
-    ln(g, "// Client side: a request as one gRPC message (5-byte prefix and body) in w.");
+    ln(g, "// client side: a request as one gRPC message (5-byte prefix and body) in w.");
     ln(g, "export fn {base}_frame_request(req: {tin}*, w: CodecRev*) -> string {{");
     ln(g, "  codec_rev_clear(w);");
     ln(g, "  {tin}_encode(req, w);");
@@ -734,7 +754,7 @@ fn codec_pbc_gen_service(g: CodecPbcGen*, si: int64) {
     ln(g, "  return {tout}_decode(out, codec_grpc_payload(msg));");
     ln(g, "}");
     ln(g, "");
-    ln(g, "// Server side.");
+    ln(g, "// server side.");
     ln(g, "export fn {base}_read_request(msg: H2GrpcMessage*, req: {tin}*) -> int32 {{");
     ln(g, "  if (msg->compressed) {{ return CODEC_ERR_INVALID; }");
     ln(g, "  return {tin}_decode(req, codec_grpc_payload(msg));");
@@ -812,7 +832,7 @@ export fn codec_pbc_generate(set: CodecPbcSet*, fi: int32, runtime: string) -> s
   for s in 0..set->services.len {
     if (set->services.data[s].file == fi) { has_service = true; }
   }
-  ln(&g, "// Generated by codec-protoc from {file->path}. Do not edit.");
+  ln(&g, "// generated by codec-protoc from {file->path}. do not edit.");
   ln(&g, "import \"std/mem\";");
   ln(&g, "import \"{runtime}/core/status\";");
   ln(&g, "import \"{runtime}/core/varint\";");
