@@ -1,4 +1,4 @@
-// Generated protobuf code: round trips, known bytes, merging, unknown fields, bad input and limits.
+// generated protobuf code: round trips, known bytes, merging, unknown fields, bad input and limits.
 import "codec/codec";
 import "gen/basic_pb";
 import "tutil";
@@ -35,7 +35,7 @@ fn main() -> int32 {
   var w: CodecRev;
   codec_rev_init(&w, 0);
 
-  // Field 1 "Ada" and field 2 = 150: the classic encoding example.
+  // field 1 "Ada" and field 2 = 150: the classic encoding example.
   var small: Person;
   small.name = "Ada";
   small.id = 150;
@@ -48,12 +48,18 @@ fn main() -> int32 {
   var q: Person;
   t_eq("decode", (int64)Person_decode(&q, bytes), 0);
   t_ok("name", q.name == "Ada" && q.id == 150 && q.email == "ada@example.com");
-  t_ok("phones", q.phones.len == 1 && q.phones.data[0].number == "555" && q.phones.data[0].type_ == 2);
+  t_ok(
+    "phones",
+    q.phones.len == 1 && q.phones.data[0].number == "555" && q.phones.data[0].type_ == 2
+  );
   t_ok("scores", q.scores.len == 2 && q.scores.data[0] == -1 && q.scores.data[1] == 300);
   t_ok("map", q.counts.len == 1 && q.counts.data[0].key == "x" && q.counts.data[0].value == 5);
   t_ok("oneof", q.contact_case == 7 && q.twitter == "@ada" && q.address == 0);
   t_ok("optional zero kept", q.has_height && q.height == 0.0);
-  t_ok("scalars", q.balance == -2 && q.flags == 7 && q.active && q.ratio == (float32)1.5 && q.default_ == 9);
+  t_ok(
+    "scalars",
+    q.balance == -2 && q.flags == 7 && q.active && q.ratio == (float32)1.5 && q.default_ == 9
+  );
   t_ok("tags", q.tags.len == 2 && q.tags.data[1].length == 0);
   t_ok("re-encode", Person_serialize(&q, &w) == bytes);
 
@@ -85,7 +91,11 @@ fn main() -> int32 {
   t_ok("both forms", pk.scores.len == 4 && pk.scores.data[3] == 4);
 
   var mk: Person;
-  t_eq("map dup", (int64)Person_decode(&mk, t_unhex("3205" + "0a017810" + "01" + "3205" + "0a017810" + "02")), 0);
+  t_eq(
+    "map dup",
+    (int64)Person_decode(&mk, t_unhex("3205" + "0a017810" + "01" + "3205" + "0a017810" + "02")),
+    0
+  );
   t_ok("map last wins", mk.counts.len == 1 && mk.counts.data[0].value == 2);
 
   var bad: Person;
@@ -94,14 +104,25 @@ fn main() -> int32 {
   t_eq("wire type 7", (int64)Person_decode(&bad, t_unhex("0f01")), (int64)CODEC_ERR_INVALID);
   t_eq("bad utf8", (int64)Person_decode(&bad, t_unhex("0a02c328")), (int64)CODEC_ERR_UTF8);
   t_eq("stray end group", (int64)Person_decode(&bad, t_unhex("0c")), (int64)CODEC_ERR_INVALID);
-  t_eq("group never ends", (int64)Person_decode(&bad, t_unhex("0b0801")), (int64)CODEC_ERR_TRUNCATED);
-  t_eq("long varint", (int64)Person_decode(&bad, t_unhex("10ffffffffffffffffffff01")), (int64)CODEC_ERR_VARINT);
+  t_eq(
+    "group never ends",
+    (int64)Person_decode(&bad, t_unhex("0b0801")),
+    (int64)CODEC_ERR_TRUNCATED
+  );
+  t_eq(
+    "long varint",
+    (int64)Person_decode(&bad, t_unhex("10ffffffffffffffffffff01")),
+    (int64)CODEC_ERR_VARINT
+  );
   t_eq("sub too long", (int64)Person_decode(&bad, t_unhex("2205")), (int64)CODEC_ERR_TRUNCATED);
   Person_free(&bad);
 
   var deep: CodecBuf;
   codec_buf_init(&deep, 0);
-  for i in 0..200 { codec_buf_byte(&deep, (uint8)0xab); codec_buf_byte(&deep, (uint8)0x01); }
+  for i in 0..200 {
+    codec_buf_byte(&deep, (uint8)0xab);
+    codec_buf_byte(&deep, (uint8)0x01);
+  }
   var d: Person;
   t_eq("depth", (int64)Person_decode(&d, codec_buf_view(&deep)), (int64)CODEC_ERR_DEPTH);
 
@@ -110,7 +131,11 @@ fn main() -> int32 {
   var framed: string = Directory_Lookup_frame_request(&req, &w);
   t_bytes("grpc frame", framed, "00000000021001");
   var gm: H2GrpcMessage;
-  t_eq("h2 read", (int64)h2_grpc_read(framed.chars, (int64)framed.length, H2_GRPC_DEFAULT_MAX_MESSAGE, &gm), (int64)H2_GRPC_READ_MESSAGE);
+  t_eq(
+    "h2 read",
+    (int64)h2_grpc_read(framed.chars, (int64)framed.length, H2_GRPC_DEFAULT_MAX_MESSAGE, &gm),
+    (int64)H2_GRPC_READ_MESSAGE
+  );
   var got: Person;
   t_eq("grpc read", (int64)Directory_Lookup_read_request(&gm, &got), 0);
   t_ok("grpc value", got.id == 1);

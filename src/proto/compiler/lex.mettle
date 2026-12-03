@@ -1,4 +1,4 @@
-// Tokens of the .proto language: identifiers (dots included), numbers, quoted strings and symbols.
+// tokens of the .proto language: identifiers (dots included), numbers, quoted strings and symbols.
 import "std/mem";
 import "codec/core/buf";
 
@@ -51,7 +51,9 @@ export fn codec_pbc_next(x: CodecPbcLex*) {
     } else if (c == 47 && codec_pbc_peekc(x, 1) == 42) {
       codec_pbc_adv(x);
       codec_pbc_adv(x);
-      while (x->pos < n && !(codec_pbc_peekc(x, 0) == 42 && codec_pbc_peekc(x, 1) == 47)) { codec_pbc_adv(x); }
+      while (x->pos < n && !(codec_pbc_peekc(x, 0) == 42 && codec_pbc_peekc(x, 1) == 47)) {
+        codec_pbc_adv(x);
+      }
       if (x->pos < n) {
         codec_pbc_adv(x);
         codec_pbc_adv(x);
@@ -71,12 +73,14 @@ export fn codec_pbc_next(x: CodecPbcLex*) {
   }
   var c0: int32 = codec_pbc_peekc(x, 0);
   if (codec_pbc_is_ident(c0) && !(c0 >= 48 && c0 <= 57)) {
-    // Identifiers may contain dots: foo.bar.Baz.
-    while (x->pos < n && (codec_pbc_is_ident(codec_pbc_peekc(x, 0)) || (codec_pbc_peekc(x, 0) == 46 && codec_pbc_is_ident(codec_pbc_peekc(x, 1))))) {
+    // identifiers may contain dots: foo.bar.Baz.
+    while (x->pos < n && (codec_pbc_is_ident(codec_pbc_peekc(x, 0)) ||
+        (codec_pbc_peekc(x, 0) == 46 && codec_pbc_is_ident(codec_pbc_peekc(x, 1))))) {
       codec_pbc_adv(x);
     }
     x->kind = CODEC_PBC_IDENT;
-  } else if ((c0 >= 48 && c0 <= 57) || (c0 == 46 && codec_pbc_peekc(x, 1) >= 48 && codec_pbc_peekc(x, 1) <= 57)) {
+  } else if ((c0 >= 48 && c0 <= 57) ||
+      (c0 == 46 && codec_pbc_peekc(x, 1) >= 48 && codec_pbc_peekc(x, 1) <= 57)) {
     x->kind = CODEC_PBC_INT;
     var hex: bool = c0 == 48 && (codec_pbc_peekc(x, 1) == 120 || codec_pbc_peekc(x, 1) == 88);
     if (hex) {
@@ -144,7 +148,7 @@ fn codec_pbc_hexv(c: int32) -> int32 {
   return -1;
 }
 
-// The value of a string token (quotes removed, escapes decoded), as new memory.
+// the value of a string token (quotes removed, escapes decoded), as new memory.
 export fn codec_pbc_unquote(tok: string) -> string {
   var b: CodecBuf;
   codec_buf_init(&b, (int64)tok.length + 1);
@@ -196,7 +200,7 @@ export fn codec_pbc_unquote(tok: string) -> string {
   return codec_buf_take(&b);
 }
 
-// Parses an integer token (decimal, 0x hex or 0 octal) into *out. False on
+// parses an integer token (decimal, 0x hex or 0 octal) into *out. false on
 // overflow past 64 bits or a bad digit.
 export fn codec_pbc_int(tok: string, out: uint64*) -> bool {
   var v: uint64 = 0;

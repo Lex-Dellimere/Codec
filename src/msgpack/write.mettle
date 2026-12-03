@@ -1,10 +1,10 @@
 // MessagePack writer: each call appends one value or header to a CodecBuf in the smallest form.
-// Spec: https://github.com/msgpack/msgpack/blob/master/spec.md
+// spec: https://github.com/msgpack/msgpack/blob/master/spec.md
 import "codec/core/status";
 import "codec/core/varint";
 import "codec/core/buf";
 
-// The extension type the spec reserves for timestamps.
+// the extension type the spec reserves for timestamps.
 export const CODEC_MP_EXT_TIMESTAMP = -1;
 
 export fn codec_mp_nil(b: CodecBuf*) {
@@ -12,7 +12,8 @@ export fn codec_mp_nil(b: CodecBuf*) {
 }
 
 export fn codec_mp_bool(b: CodecBuf*, v: bool) {
-  if (v) { codec_buf_byte(b, (uint8)0xc3); } else { codec_buf_byte(b, (uint8)0xc2); }
+  if (v) { codec_buf_byte(b, (uint8)0xc3); }
+  else { codec_buf_byte(b, (uint8)0xc2); }
 }
 
 export fn codec_mp_uint(b: CodecBuf*, v: uint64) {
@@ -40,7 +41,7 @@ export fn codec_mp_uint(b: CodecBuf*, v: uint64) {
   }
 }
 
-// Writes a signed integer. Non-negative values use the unsigned forms, as
+// writes a signed integer. non-negative values use the unsigned forms, as
 // msgpack-c does, so 200 is 0xcc 0xc8 either way.
 export fn codec_mp_int(b: CodecBuf*, v: int64) {
   if (v >= 0) {
@@ -87,9 +88,17 @@ export fn codec_mp_float64(b: CodecBuf*, v: float64) {
   b->len = b->len + 9;
 }
 
-// Size header: one byte up to small_max, else a marker and a 1, 2 or 4 byte size.
+// size header: one byte up to small_max, else a marker and a 1, 2 or 4 byte size.
 // m8 is 0 when the type has no 8-bit form (arrays and maps).
-fn codec_mp_head(b: CodecBuf*, n: int64, fix: int32, small_max: int64, m8: int32, m16: int32, m32: int32) {
+fn codec_mp_head(
+  b: CodecBuf*,
+  n: int64,
+  fix: int32,
+  small_max: int64,
+  m8: int32,
+  m16: int32,
+  m32: int32
+) {
   if (n < 0 || n > 4294967295) {
     if (b->err == CODEC_OK) { b->err = CODEC_ERR_LIMIT; }
     return;
@@ -114,7 +123,7 @@ fn codec_mp_head(b: CodecBuf*, n: int64, fix: int32, small_max: int64, m8: int32
   }
 }
 
-// A string header for n bytes of UTF-8 that the caller writes next.
+// a string header for n bytes of UTF-8 that the caller writes next.
 export fn codec_mp_str_head(b: CodecBuf*, n: int64) {
   codec_mp_head(b, n, 0xa0, 31, 0xd9, 0xda, 0xdb);
 }
@@ -133,17 +142,17 @@ export fn codec_mp_bin(b: CodecBuf*, data: uint8*, n: int64) {
   codec_buf_bytes(b, data, n);
 }
 
-// An array of n values; write the n values next.
+// an array of n values. write the n values next.
 export fn codec_mp_array(b: CodecBuf*, n: int64) {
   codec_mp_head(b, n, 0x90, 15, 0, 0xdc, 0xdd);
 }
 
-// A map of n pairs; write n keys and values next, key first.
+// a map of n pairs. write n keys and values next, key first.
 export fn codec_mp_map(b: CodecBuf*, n: int64) {
   codec_mp_head(b, n, 0x80, 15, 0, 0xde, 0xdf);
 }
 
-// An extension header: type (-128..127) and n data bytes the caller writes next.
+// an extension header: type (-128..127) and n data bytes the caller writes next.
 export fn codec_mp_ext_head(b: CodecBuf*, ext_type: int32, n: int64) {
   if (n < 0 || n > 4294967295 || ext_type < -128 || ext_type > 127) {
     if (b->err == CODEC_OK) { b->err = CODEC_ERR_LIMIT; }
@@ -184,8 +193,8 @@ export fn codec_mp_ext(b: CodecBuf*, ext_type: int32, data: uint8*, n: int64) {
   codec_buf_bytes(b, data, n);
 }
 
-// A timestamp: seconds since the Unix epoch and nanoseconds (0..999999999).
-// Uses the 4, 8 or 12 byte form, whichever is smallest for the value.
+// a timestamp: seconds since the Unix epoch and nanoseconds (0..999999999).
+// uses the 4, 8 or 12 byte form, whichever is smallest for the value.
 export fn codec_mp_timestamp(b: CodecBuf*, sec: int64, nsec: int64) {
   if (nsec < 0 || nsec > 999999999) {
     if (b->err == CODEC_OK) { b->err = CODEC_ERR_INVALID; }

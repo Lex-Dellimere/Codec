@@ -59,7 +59,11 @@ fn main() -> int32 {
   t_ok("fields", back.name == "box" && back.id == 0xffffffffffffffff && back.small == -5);
   t_ok("floats", back.scale == 0.1 && back.ratio == (float32)2.5 && back.visible);
   t_ok("nested", back.origin.x == 3 && back.origin.y == -4 && back.next != 0 && back.next->x == 9);
-  t_ok("lists", back.tags.len == 2 && back.tags.data[1] == "b" && back.points.len == 1 && back.points.data[0].y == -4);
+  t_ok(
+    "lists",
+    back.tags.len == 2 && back.tags.data[1] == "b" && back.points.len == 1 &&
+    back.points.data[0].y == -4
+  );
   t_ok("array", back.rgb[0] == 255 && back.rgb[1] == 0 && back.rgb[2] == 1);
 
   var c: CodecBuf;
@@ -84,7 +88,7 @@ fn main() -> int32 {
   codec_rd_init(&r, c.data, c.len);
   t_ok("range", !Point_mp_read(&p, &r) && r.err == CODEC_ERR_TYPE);
 
-  // A self-referencing pointer chain deeper than the limit fails cleanly.
+  // a self-referencing pointer chain deeper than the limit fails cleanly.
   codec_buf_clear(&c);
   for i in 0..600 {
     codec_mp_map(&c, 1);
@@ -100,7 +104,10 @@ fn main() -> int32 {
   var w: CodecJson;
   codec_json_init(&w, &jb);
   Point_json_write(&s.origin, &w);
-  t_ok("json point", codec_json_finish(&w) == CODEC_OK && codec_buf_view(&jb) == "{{\"x\":3,\"y\":-4}");
+  t_ok(
+    "json point",
+    codec_json_finish(&w) == CODEC_OK && codec_buf_view(&jb) == "{{\"x\":3,\"y\":-4}"
+  );
   codec_buf_clear(&jb);
   codec_json_init(&w, &jb);
   Shape_json_write(&s, &w);

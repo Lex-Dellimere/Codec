@@ -1,4 +1,5 @@
-// The generator: Mettle code for every message, enum and service of a resolved CodecPbcSet, one file per .proto.
+// the generator: Mettle code for every message, enum and service of a resolved CodecPbcSet, one
+// file per .proto.
 import "std/mem";
 import "codec/core/list";
 import "codec/core/buf";
@@ -17,7 +18,7 @@ fn ln(g: CodecPbcGen*, s: string) {
 
 const CODEC_PBC_KEYWORDS: string = " asm barrier break case const continue default defer dispatch else enum errdefer export extern fn for if impl import import_str kernel match method new private return struct switch this trait var where while workgroup int8 int16 int32 int64 uint8 uint16 uint32 uint64 float32 float64 string bool char cstring rawptr void true false comptime volatile in sizeof typeof textof type effect with global shared local constant layout align ";
 
-// A field name that is not a Mettle keyword: `type` stays, `default` becomes `default_`.
+// a field name that is not a Mettle keyword: `type` stays, `default` becomes `default_`.
 fn codec_pbc_ident_name(name: string) -> string {
   var probe: string = " " + name + " ";
   var n: int64 = (int64)CODEC_PBC_KEYWORDS.length - (int64)probe.length;
@@ -90,7 +91,8 @@ fn codec_pbc_wire_of(kind: int32) -> int32 {
 }
 
 fn codec_pbc_packable(kind: int32) -> bool {
-  return kind != CODEC_PBT_STRING && kind != CODEC_PBT_BYTES && kind != CODEC_PBT_MESSAGE && kind != CODEC_PBT_GROUP;
+  return kind != CODEC_PBT_STRING && kind != CODEC_PBT_BYTES && kind != CODEC_PBT_MESSAGE &&
+      kind != CODEC_PBT_GROUP;
 }
 
 fn codec_pbc_packed(m: CodecPbcMessage*, f: CodecPbcField*) -> bool {
@@ -274,7 +276,7 @@ fn codec_pbc_gen_encode(g: CodecPbcGen*, mi: int32) {
   ln(g, "");
   ln(g, "export fn {name}_encode(m: {name}*, w: CodecRev*) {{");
   ln(g, "  codec_pb_put_unknown(w, &m->_unknown);");
-  // Fields go in by number, so write them highest number first.
+  // fields go in by number, so write them highest number first.
   var n: int64 = m->fields.len;
   var order: int64* = (int64*)malloc((n + 1) * 8);
   for i in 0..n { order[i] = i; }
@@ -371,7 +373,13 @@ fn codec_pbc_gen_encode(g: CodecPbcGen*, mi: int32) {
   ln(g, "}");
 }
 
-fn codec_pbc_gen_utf8(g: CodecPbcGen*, m: CodecPbcMessage*, f: CodecPbcField*, v: string, indent: string) {
+fn codec_pbc_gen_utf8(
+  g: CodecPbcGen*,
+  m: CodecPbcMessage*,
+  f: CodecPbcField*,
+  v: string,
+  indent: string
+) {
   if (f->kind == CODEC_PBT_STRING && m->syntax == 3) {
     ln(g, indent + "if (!codec_utf8_valid_string({v})) {{");
     ln(g, indent + "  codec_rd_fail(r, CODEC_ERR_UTF8);");
@@ -416,7 +424,7 @@ fn codec_pbc_gen_sub_message(g: CodecPbcGen*, m: CodecPbcMessage*, f: CodecPbcFi
     ln(g, "        }");
     var em: CodecPbcMessage* = codec_pbc_msg(g->set, f->ref);
     if (em->map_entry) {
-      // A key seen before: the new entry replaces the old one.
+      // a key seen before: the new entry replaces the old one.
       ln(g, "        var j: int64 = 0;");
       ln(g, "        while (j < last) {{");
       ln(g, "          if ({v}.data[j].key == {v}.data[last].key) {{");
@@ -492,7 +500,7 @@ fn codec_pbc_gen_read(g: CodecPbcGen*, mi: int32) {
       ln(g, "        if (!codec_list_push(&{v}, x)) {{ codec_rd_fail(r, CODEC_ERR_NOMEM); return false; }");
       ln(g, "      }");
       if (codec_pbc_packable(f->kind)) {
-        // Packed form; accepted whatever the field's own packing is.
+        // packed form. accepted whatever the field's own packing is.
         ln(g, "      case " + codec_pbc_tag(num, 2) + ": {{");
         ln(g, "        var sub: CodecReader;");
         ln(g, "        if (!codec_pb_read_sub(r, &sub)) {{ return false; }");
@@ -598,7 +606,7 @@ fn codec_pbc_gen_check(g: CodecPbcGen*, mi: int32) {
   ln(g, "}");
 }
 
-// A Mettle literal for a proto2 default value. Returns "" if there is none.
+// a Mettle literal for a proto2 default value. returns "" if there is none.
 fn codec_pbc_default_literal(g: CodecPbcGen*, f: CodecPbcField*) -> string {
   var d: string = f->default_text;
   if (f->kind == CODEC_PBT_STRING || f->kind == CODEC_PBT_BYTES) {
@@ -644,7 +652,7 @@ fn codec_pbc_default_literal(g: CodecPbcGen*, f: CodecPbcField*) -> string {
     if (d == "inf") { return fn_name + "(" + bits_inf + ")"; }
     if (d == "-inf") { return fn_name + "(" + bits_ninf + ")"; }
     if (d == "nan" || d == "-nan") { return fn_name + "(" + bits_nan + ")"; }
-    // Make sure it reads as a float literal.
+    // make sure it reads as a float literal.
     var has_dot: bool = false;
     for i in 0..d.length {
       if (d.chars[i] == 46 || d.chars[i] == 101 || d.chars[i] == 69) { has_dot = true; }
@@ -741,7 +749,7 @@ fn codec_pbc_gen_service(g: CodecPbcGen*, si: int64) {
   }
 }
 
-// The output name for a .proto import name: "a/b.proto" becomes "a/b_pb.mettle".
+// the output name for a .proto import name: "a/b.proto" becomes "a/b_pb.mettle".
 export fn codec_pbc_out_name(path: string) -> string {
   var n: int64 = (int64)path.length;
   var s: string = path;
@@ -792,7 +800,7 @@ fn codec_pbc_mark_checks(g: CodecPbcGen*) {
   }
 }
 
-// Generates the Mettle source for file number `fi`. `runtime` is the import
+// generates the Mettle source for file number `fi`. `runtime` is the import
 // prefix for Codec itself (normally "codec").
 export fn codec_pbc_generate(set: CodecPbcSet*, fi: int32, runtime: string) -> string {
   var g: CodecPbcGen;

@@ -1,4 +1,4 @@
-// Varints, zigzag, fixed-width, the reader's bounds checks and both buffers.
+// varints, zigzag, fixed-width, the reader's bounds checks and both buffers.
 import "codec/codec";
 import "tutil";
 import "std/mem";
@@ -81,7 +81,11 @@ fn main() -> int32 {
   codec_rev_varint(&w, (uint64)300);
   var v: string = codec_rev_view(&w);
   t_eq("rev len", (int64)v.length, 1002);
-  t_ok("rev order", v.chars[0] == 0xac && v.chars[1] == 0x02 && v.chars[2] == (uint8)(999 & 255) && v.chars[1001] == 0);
+  t_ok(
+    "rev order",
+    v.chars[0] == 0xac && v.chars[1] == 0x02 && v.chars[2] == (uint8)(999 & 255) &&
+    v.chars[1001] == 0
+  );
   codec_rev_free(&w);
   return t_done("core");
 }

@@ -1,4 +1,5 @@
-// What the .proto parser builds: messages, enums and services in flat lists that refer to each other by index.
+// what the .proto parser builds: messages, enums and services in flat lists that refer to each
+// other by index.
 import "codec/core/list";
 
 export const CODEC_PBT_DOUBLE = 1;
@@ -20,7 +21,7 @@ export const CODEC_PBT_SFIXED64 = 16;
 export const CODEC_PBT_SINT32 = 17;
 export const CODEC_PBT_SINT64 = 18;
 
-// Field labels. NONE is a proto3 field without a label, a oneof member or a
+// field labels. NONE is a proto3 field without a label, a oneof member or a
 // map entry's key or value.
 export const CODEC_PBL_NONE = 0;
 export const CODEC_PBL_OPTIONAL = 1;
@@ -31,7 +32,7 @@ export struct CodecPbcField {
   name: string;
   number: int32;
   label: int32;
-  kind: int32;            // CODEC_PBT_*; 0 until a named type is resolved
+  kind: int32;            // CODEC_PBT_*, 0 until a named type is resolved
   type_name: string;      // a message, enum or group type, as written
   ref: int32;             // index into messages or enums once resolved, else -1
   oneof: int32;           // index into the message's oneofs, or -1

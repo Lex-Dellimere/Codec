@@ -1,5 +1,5 @@
-// The program Google's conformance_test_runner drives: length-prefixed requests on stdin, responses on stdout.
-// Binary protobuf is tested; JSON and text format requests are answered "skipped".
+// the program Google's conformance_test_runner drives: length-prefixed requests on stdin, responses
+// on stdout. binary protobuf is tested. JSON and text format requests are answered "skipped".
 import "codec/codec";
 import "../../.mbuild/conformance/c/conformance_pb";
 import "../../.mbuild/conformance/p3/google/protobuf/test_messages_proto3_pb";

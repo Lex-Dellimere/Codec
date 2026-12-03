@@ -26,7 +26,10 @@ export fn codec_utf8_valid(p: uint8*, n: int64) -> bool {
     } else if (c < 0xf5) {
       if (i + 3 >= n) { return false; }
       var d1: int32 = (int32)p[i + 1];
-      if ((d1 & 0xc0) != 0x80 || ((int32)p[i + 2] & 0xc0) != 0x80 || ((int32)p[i + 3] & 0xc0) != 0x80) { return false; }
+      if ((d1 & 0xc0) != 0x80 || ((int32)p[i + 2] & 0xc0) != 0x80 ||
+          ((int32)p[i + 3] & 0xc0) != 0x80) {
+        return false;
+      }
       if (c == 0xf0 && d1 < 0x90) { return false; }   // overlong
       if (c == 0xf4 && d1 >= 0x90) { return false; }  // past U+10FFFF
       i = i + 4;

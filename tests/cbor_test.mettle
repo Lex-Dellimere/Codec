@@ -21,8 +21,14 @@ fn cbor_dump(r: CodecReader*, out: StrBuf*) {
     return;
   }
   switch (v.kind) {
-    case 1: { strbuf_append_string(out, "u"); strbuf_append_uint(out, v.u); }
-    case 2: { strbuf_append_string(out, "n"); strbuf_append_uint(out, v.u); }
+    case 1: {
+      strbuf_append_string(out, "u");
+      strbuf_append_uint(out, v.u);
+    }
+    case 2: {
+      strbuf_append_string(out, "n");
+      strbuf_append_uint(out, v.u);
+    }
     case 3: { dump_string(r, out, &v, "b"); }
     case 4: { dump_string(r, out, &v, "s"); }
     case 5: { dump_items(r, out, &v, "[", "]", false); }
@@ -34,7 +40,10 @@ fn cbor_dump(r: CodecReader*, out: StrBuf*) {
       cbor_dump(r, out);
       strbuf_append_string(out, ")");
     }
-    case 8: { strbuf_append_string(out, "x"); strbuf_append_uint(out, v.u); }
+    case 8: {
+      strbuf_append_string(out, "x");
+      strbuf_append_uint(out, v.u);
+    }
     case 9: { strbuf_append_string(out, "false"); }
     case 10: { strbuf_append_string(out, "true"); }
     case 11: { strbuf_append_string(out, "null"); }
@@ -62,7 +71,14 @@ fn dump_string(r: CodecReader*, out: StrBuf*, v: CodecCborValue*, p: string) {
   }
 }
 
-fn dump_items(r: CodecReader*, out: StrBuf*, v: CodecCborValue*, open: string, close: string, pairs: bool) {
+fn dump_items(
+  r: CodecReader*,
+  out: StrBuf*,
+  v: CodecCborValue*,
+  open: string,
+  close: string,
+  pairs: bool
+) {
   if (v->n < 0) { strbuf_append_string(out, "_"); }
   strbuf_append_string(out, open);
   var k: int64 = 0;
@@ -98,7 +114,10 @@ fn cbor_copy(r: CodecReader*, b: CodecBuf*) {
       codec_cbor_map(b, v.n);
       for i in 0..v.n * 2 { cbor_copy(r, b); }
     }
-    case 7: { codec_cbor_tag(b, v.u); cbor_copy(r, b); }
+    case 7: {
+      codec_cbor_tag(b, v.u);
+      cbor_copy(r, b);
+    }
     case 8: { codec_cbor_simple(b, (int32)v.u); }
     case 9: { codec_cbor_bool(b, false); }
     case 10: { codec_cbor_bool(b, true); }
@@ -111,7 +130,11 @@ fn cbor_copy(r: CodecReader*, b: CodecBuf*) {
 
 fn check_err(name: string, hex: string, want: int32) {
   var data: string = t_unhex(hex);
-  t_eq(name, (int64)codec_cbor_check(data.chars, (int64)data.length, CODEC_CBOR_DEPTH), (int64)want);
+  t_eq(
+    name,
+    (int64)codec_cbor_check(data.chars, (int64)data.length, CODEC_CBOR_DEPTH),
+    (int64)want
+  );
   free(data.chars);
 }
 
@@ -129,13 +152,20 @@ fn main() -> int32 {
     var want: string = t_field(text, &pos, 9);
     var round: string = t_field(text, &pos, 10);
     var enc: string = t_unhex(hex);
-    t_eq("check " + hex, (int64)codec_cbor_check(enc.chars, (int64)enc.length, CODEC_CBOR_DEPTH), 0);
+    t_eq(
+      "check " + hex,
+      (int64)codec_cbor_check(enc.chars, (int64)enc.length, CODEC_CBOR_DEPTH),
+      0
+    );
     var r: CodecReader;
     codec_rd_init_string(&r, enc);
     out->len = 0;
     cbor_dump(&r, out);
     var got: string = strbuf_finish_string(out);
-    t_ok("decode " + hex + " got " + got + " want " + want, got == want && r.err == 0 && codec_rd_done(&r));
+    t_ok(
+      "decode " + hex + " got " + got + " want " + want,
+      got == want && r.err == 0 && codec_rd_done(&r)
+    );
     if (round == "1") {
       codec_rd_init_string(&r, enc);
       codec_buf_clear(&b);
@@ -186,10 +216,18 @@ fn main() -> int32 {
   codec_buf_init(&deep, 0);
   for i in 0..600 { codec_cbor_array(&deep, 1); }
   codec_cbor_null(&deep);
-  t_eq("depth", (int64)codec_cbor_check(deep.data, deep.len, CODEC_CBOR_DEPTH), (int64)CODEC_ERR_DEPTH);
+  t_eq(
+    "depth",
+    (int64)codec_cbor_check(deep.data, deep.len, CODEC_CBOR_DEPTH),
+    (int64)CODEC_ERR_DEPTH
+  );
   codec_buf_clear(&deep);
   for i in 0..600 { codec_cbor_tag(&deep, (uint64)1); }
   codec_cbor_null(&deep);
-  t_eq("tag depth", (int64)codec_cbor_check(deep.data, deep.len, CODEC_CBOR_DEPTH), (int64)CODEC_ERR_DEPTH);
+  t_eq(
+    "tag depth",
+    (int64)codec_cbor_check(deep.data, deep.len, CODEC_CBOR_DEPTH),
+    (int64)CODEC_ERR_DEPTH
+  );
   return t_done("cbor");
 }

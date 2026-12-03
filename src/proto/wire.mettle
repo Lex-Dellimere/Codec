@@ -1,5 +1,5 @@
-// Protocol Buffers wire format: the helpers generated code calls.
-// Spec: https://protobuf.dev/programming-guides/encoding/
+// protocol Buffers wire format: the helpers generated code calls.
+// spec: https://protobuf.dev/programming-guides/encoding/
 import "codec/core/status";
 import "codec/core/varint";
 import "codec/core/rev";
@@ -78,14 +78,14 @@ export const CODEC_PB_MAX_FIELD = 536870911;
   codec_pb_put_tag(w, field, CODEC_PB_LEN);
 }
 
-// Ends a length-delimited field whose body was written after `mark` was taken
+// ends a length-delimited field whose body was written after `mark` was taken
 // with codec_rev_len: writes the length and the tag in front of the body.
 @inline export fn codec_pb_put_len(w: CodecRev*, field: int32, mark: int64) {
   codec_rev_varint(w, (uint64)(codec_rev_len(w) - mark));
   codec_pb_put_tag(w, field, CODEC_PB_LEN);
 }
 
-// Packed repeated fields: the values (last first), then length and tag.
+// packed repeated fields: the values (last first), then length and tag.
 export fn codec_pb_put_packed_varint(w: CodecRev*, field: int32, v: uint64*, n: int64) {
   if (n == 0) { return; }
   var mark: int64 = codec_rev_len(w);
@@ -97,8 +97,8 @@ export fn codec_pb_put_packed_varint(w: CodecRev*, field: int32, v: uint64*, n: 
   codec_pb_put_len(w, field, mark);
 }
 
-// Reads the next tag. Returns 0 at the end of input or on an error (check
-// r->err). Field number 0 or a wire type above 5 is CODEC_ERR_INVALID.
+// reads the next tag. returns 0 at the end of input or on an error (check
+// r->err). field number 0 or a wire type above 5 is CODEC_ERR_INVALID.
 @inline export fn codec_pb_read_tag(r: CodecReader*) -> uint64 {
   if (r->pos >= r->len) { return (uint64)0; }
   var t: uint64 = codec_rd_varint(r);
@@ -113,8 +113,8 @@ export fn codec_pb_put_packed_varint(w: CodecRev*, field: int32, v: uint64*, n: 
 @inline export fn codec_pb_field(tag: uint64) -> int32 { return (int32)(tag >> 3); }
 @inline export fn codec_pb_wire(tag: uint64) -> int32 { return (int32)(tag & 7); }
 
-// Reads a length prefix and points `sub` at that many bytes, then moves r
-// past them. Used for nested messages, packed fields and map entries.
+// reads a length prefix and points `sub` at that many bytes, then moves r
+// past them. used for nested messages, packed fields and map entries.
 @inline export fn codec_pb_read_sub(r: CodecReader*, sub: CodecReader*) -> bool {
   var n: uint64 = codec_rd_varint(r);
   if (r->err != CODEC_OK) { return false; }
@@ -138,19 +138,33 @@ export fn codec_pb_put_packed_varint(w: CodecRev*, field: int32, v: uint64*, n: 
   return codec_rd_string(r, (int64)n);
 }
 
-@inline export fn codec_pb_read_int32(r: CodecReader*) -> int32 { return (int32)codec_rd_varint(r); }
-@inline export fn codec_pb_read_int64(r: CodecReader*) -> int64 { return (int64)codec_rd_varint(r); }
-@inline export fn codec_pb_read_uint32(r: CodecReader*) -> uint32 { return (uint32)codec_rd_varint(r); }
+@inline export fn codec_pb_read_int32(r: CodecReader*) -> int32 {
+  return (int32)codec_rd_varint(r);
+}
+@inline export fn codec_pb_read_int64(r: CodecReader*) -> int64 {
+  return (int64)codec_rd_varint(r);
+}
+@inline export fn codec_pb_read_uint32(r: CodecReader*) -> uint32 {
+  return (uint32)codec_rd_varint(r);
+}
 @inline export fn codec_pb_read_uint64(r: CodecReader*) -> uint64 { return codec_rd_varint(r); }
-@inline export fn codec_pb_read_sint32(r: CodecReader*) -> int32 { return codec_unzigzag32((uint32)codec_rd_varint(r)); }
-@inline export fn codec_pb_read_sint64(r: CodecReader*) -> int64 { return codec_unzigzag64(codec_rd_varint(r)); }
+@inline export fn codec_pb_read_sint32(r: CodecReader*) -> int32 {
+  return codec_unzigzag32((uint32)codec_rd_varint(r));
+}
+@inline export fn codec_pb_read_sint64(r: CodecReader*) -> int64 {
+  return codec_unzigzag64(codec_rd_varint(r));
+}
 @inline export fn codec_pb_read_bool(r: CodecReader*) -> bool { return codec_rd_varint(r) != 0; }
 @inline export fn codec_pb_read_fixed32(r: CodecReader*) -> uint32 { return codec_rd_le32(r); }
 @inline export fn codec_pb_read_fixed64(r: CodecReader*) -> uint64 { return codec_rd_le64(r); }
-@inline export fn codec_pb_read_float(r: CodecReader*) -> float32 { return codec_bits_f32(codec_rd_le32(r)); }
-@inline export fn codec_pb_read_double(r: CodecReader*) -> float64 { return codec_bits_f64(codec_rd_le64(r)); }
+@inline export fn codec_pb_read_float(r: CodecReader*) -> float32 {
+  return codec_bits_f32(codec_rd_le32(r));
+}
+@inline export fn codec_pb_read_double(r: CodecReader*) -> float64 {
+  return codec_bits_f64(codec_rd_le64(r));
+}
 
-// Skips the value of a field whose tag was just read. Groups are skipped
+// skips the value of a field whose tag was just read. groups are skipped
 // through to their matching end tag, with nesting limited by depth.
 export fn codec_pb_skip(r: CodecReader*, tag: uint64, depth: int32) -> bool {
   switch (codec_pb_wire(tag)) {
@@ -186,7 +200,7 @@ export fn codec_pb_skip(r: CodecReader*, tag: uint64, depth: int32) -> bool {
       }
     }
     case 4: {
-      // An end-group tag with no group open.
+      // an end-group tag with no group open.
       codec_rd_fail(r, CODEC_ERR_INVALID);
       return false;
     }
@@ -199,10 +213,15 @@ export fn codec_pb_skip(r: CodecReader*, tag: uint64, depth: int32) -> bool {
   return r->err == CODEC_OK;
 }
 
-// Skips an unknown field and keeps its raw bytes (tag included) in `keep`,
-// so they can be written back out unchanged. `start` is the position of the
-// tag. Each kept span is a view into the input.
-export fn codec_pb_keep_unknown(r: CodecReader*, tag: uint64, start: int64, depth: int32, keep: CodecList<string>*) -> bool {
+// skips an unknown field and keeps its raw bytes (tag included) in `keep` so they can be written
+// back unchanged. `start` is the position of the tag. each kept span is a view into the input.
+export fn codec_pb_keep_unknown(
+  r: CodecReader*,
+  tag: uint64,
+  start: int64,
+  depth: int32,
+  keep: CodecList<string>*
+) -> bool {
   if (!codec_pb_skip(r, tag, depth)) { return false; }
   var s: string;
   s.chars = r->data + start;
@@ -214,7 +233,7 @@ export fn codec_pb_keep_unknown(r: CodecReader*, tag: uint64, start: int64, dept
   return true;
 }
 
-// Writes kept unknown fields back out (they go after the known fields).
+// writes kept unknown fields back out (they go after the known fields).
 export fn codec_pb_put_unknown(w: CodecRev*, keep: CodecList<string>*) {
   var i: int64 = keep->len - 1;
   while (i >= 0) {

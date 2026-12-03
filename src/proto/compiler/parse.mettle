@@ -1,5 +1,5 @@
-// The .proto parser: proto2 and proto3 files into a CodecPbcSet.
-// Options are skipped except packed and default; `extend` blocks are ignored and editions files are refused.
+// the .proto parser: proto2 and proto3 files into a CodecPbcSet. options are skipped except packed
+// and default, `extend` blocks are ignored and editions files are refused.
 import "std/mem";
 import "codec/core/list";
 import "codec/proto/compiler/desc";
@@ -44,7 +44,7 @@ fn codec_pbc_ident(p: CodecPbcP*, what: string) -> string {
   return t;
 }
 
-// A field or enum number: an integer, maybe negative (enums only), or `max`.
+// a field or enum number: an integer, maybe negative (enums only), or `max`.
 fn codec_pbc_number(p: CodecPbcP*, allow_neg: bool, out: int64*) -> bool {
   var neg: bool = false;
   if (codec_pbc_is(&p->x, "-")) {
@@ -275,7 +275,6 @@ fn codec_pbc_add_field(p: CodecPbcP*, msg: int32, f: CodecPbcField) -> bool {
   return true;
 }
 
-
 fn codec_pbc_ranges(p: CodecPbcP*) -> bool {
   codec_pbc_next(&p->x);
   while (true) {
@@ -302,17 +301,19 @@ fn codec_pbc_ranges(p: CodecPbcP*) -> bool {
   return codec_pbc_expect(p, ";");
 }
 
-// One field (after its label, if any). `oneof` is the oneof index or -1.
+// one field (after its label, if any). `oneof` is the oneof index or -1.
 fn codec_pbc_field(p: CodecPbcP*, msg: int32, label: int32, oneof: int32) -> bool {
   var f: CodecPbcField = codec_pbc_new_field();
   f.label = label;
   f.oneof = oneof;
   f.line = p->x.tline;
   f.col = p->x.tcol;
-  if (codec_pbc_is(&p->x, "map") ) {
+  if (codec_pbc_is(&p->x, "map")) {
     codec_pbc_next(&p->x);
     if (codec_pbc_is(&p->x, "<")) {
-      if (label != CODEC_PBL_NONE || oneof >= 0) { return codec_pbc_err(p, "a map field cannot have a label or be in a oneof"); }
+      if (label != CODEC_PBL_NONE || oneof >= 0) {
+        return codec_pbc_err(p, "a map field cannot have a label or be in a oneof");
+      }
       codec_pbc_next(&p->x);
       var kt: string = codec_pbc_ident(p, "a key type");
       if (p->set->failed || !codec_pbc_expect(p, ",")) { return false; }
@@ -378,7 +379,9 @@ fn codec_pbc_field(p: CodecPbcP*, msg: int32, label: int32, oneof: int32) -> boo
   f.number = (int32)n;
   if (!codec_pbc_field_options(p, &f) || !codec_pbc_expect(p, ";")) { return false; }
   if (p->syntax == 3) {
-    if (label == CODEC_PBL_REQUIRED) { return codec_pbc_err(p, "required fields are not allowed in proto3"); }
+    if (label == CODEC_PBL_REQUIRED) {
+      return codec_pbc_err(p, "required fields are not allowed in proto3");
+    }
     if (f.has_default) { return codec_pbc_err(p, "default values are not allowed in proto3"); }
   }
   if (label == CODEC_PBL_OPTIONAL || label == CODEC_PBL_REQUIRED) { f.presence = true; }
@@ -553,7 +556,10 @@ fn codec_pbc_service(p: CodecPbcP*) -> bool {
         codec_pbc_next(&p->x);
       }
       m.input = codec_pbc_type_name(p, "a request type");
-      if (p->set->failed || !codec_pbc_expect(p, ")") || !codec_pbc_expect(p, "returns") || !codec_pbc_expect(p, "(")) { return false; }
+      if (p->set->failed || !codec_pbc_expect(p, ")") || !codec_pbc_expect(p, "returns") ||
+          !codec_pbc_expect(p, "(")) {
+        return false;
+      }
       if (codec_pbc_is(&p->x, "stream")) {
         m.server_stream = true;
         codec_pbc_next(&p->x);
@@ -585,8 +591,8 @@ fn codec_pbc_service(p: CodecPbcP*) -> bool {
   return true;
 }
 
-// Parses file number `file` (its text is already loaded). Imports are
-// recorded in the file's `imports`; the caller loads them.
+// parses file number `file` (its text is already loaded). imports are
+// recorded in the file's `imports`, the caller loads them.
 export fn codec_pbc_parse(set: CodecPbcSet*, file: int32) -> bool {
   var p: CodecPbcP;
   p.set = set;
@@ -594,10 +600,14 @@ export fn codec_pbc_parse(set: CodecPbcSet*, file: int32) -> bool {
   p.syntax = 2;
   codec_pbc_lex_init(&p.x, set->files.data[file].text);
   if (codec_pbc_is(&p.x, "syntax") || codec_pbc_is(&p.x, "edition")) {
-    if (codec_pbc_is(&p.x, "edition")) { return codec_pbc_err(&p, "editions are not supported; use proto2 or proto3"); }
+    if (codec_pbc_is(&p.x, "edition")) {
+      return codec_pbc_err(&p, "editions are not supported; use proto2 or proto3");
+    }
     codec_pbc_next(&p.x);
     if (!codec_pbc_expect(&p, "=")) { return false; }
-    if (p.x.kind != CODEC_PBC_STRING) { return codec_pbc_err(&p, "expected \"proto2\" or \"proto3\""); }
+    if (p.x.kind != CODEC_PBC_STRING) {
+      return codec_pbc_err(&p, "expected \"proto2\" or \"proto3\"");
+    }
     var v: string = codec_pbc_unquote(p.x.text);
     if (v == "proto3") {
       p.syntax = 3;
@@ -620,7 +630,9 @@ export fn codec_pbc_parse(set: CodecPbcSet*, file: int32) -> bool {
     } else if (codec_pbc_is(&p.x, "import")) {
       codec_pbc_next(&p.x);
       if (codec_pbc_is(&p.x, "public") || codec_pbc_is(&p.x, "weak")) { codec_pbc_next(&p.x); }
-      if (p.x.kind != CODEC_PBC_STRING) { return codec_pbc_err(&p, "expected an import path in quotes"); }
+      if (p.x.kind != CODEC_PBC_STRING) {
+        return codec_pbc_err(&p, "expected an import path in quotes");
+      }
       var path: string = codec_pbc_unquote(p.x.text);
       codec_list_push(&set->files.data[file].imports, path);
       codec_pbc_next(&p.x);

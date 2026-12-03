@@ -44,7 +44,7 @@ fn cmd_conformance(a: MbArgs*) -> int32 {
   return mb_sh(script);
 }
 
-// fuzz: a long fuzzing run in release; the argument is the number of rounds.
+// fuzz: a long fuzzing run in release, the argument is the number of rounds.
 fn cmd_fuzz(a: MbArgs*) -> int32 {
   var n: string = "200000";
   if (mb_nargs(a) > 0) { n = mb_arg(a, 0); }

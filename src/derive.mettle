@@ -1,4 +1,5 @@
-// @codec_derive: MessagePack and JSON for a Mettle struct, written by the compiler (docs/derive.md).
+// @codec_derive: MessagePack and JSON for a Mettle struct, written by the compiler
+// (docs/derive.md).
 import "std/meta";
 import "codec/core/status";
 import "codec/core/list";
@@ -35,7 +36,7 @@ fn dk_sub(s: string, from: int64, to: int64) -> string {
   return out;
 }
 
-// Field types from other modules arrive qualified; generated code uses the plain name.
+// field types from other modules arrive qualified. generated code uses the plain name.
 fn dk_norm(t: string) -> string {
   var i: int64 = (int64)t.length - 1;
   while (i >= 0 && t.chars[i] != 46) { i = i - 1; }
@@ -132,12 +133,33 @@ fn dk_mp_put(out: Text*, t: string, v: string, ind: string) {
 }
 
 fn dk_int_range(t: string, lo: string*, hi: string*) -> bool {
-  if (t == "int8") { *lo = "-128"; *hi = "127"; return true; }
-  if (t == "int16") { *lo = "-32768"; *hi = "32767"; return true; }
-  if (t == "int32" || t == "char") { *lo = "-2147483648"; *hi = "2147483647"; return true; }
-  if (t == "uint8") { *hi = "255"; return true; }
-  if (t == "uint16") { *hi = "65535"; return true; }
-  if (t == "uint32") { *hi = "4294967295"; return true; }
+  if (t == "int8") {
+    *lo = "-128";
+    *hi = "127";
+    return true;
+  }
+  if (t == "int16") {
+    *lo = "-32768";
+    *hi = "32767";
+    return true;
+  }
+  if (t == "int32" || t == "char") {
+    *lo = "-2147483648";
+    *hi = "2147483647";
+    return true;
+  }
+  if (t == "uint8") {
+    *hi = "255";
+    return true;
+  }
+  if (t == "uint16") {
+    *hi = "65535";
+    return true;
+  }
+  if (t == "uint32") {
+    *hi = "4294967295";
+    return true;
+  }
   return false;
 }
 
@@ -302,7 +324,7 @@ fn dk_json_put(out: Text*, t: string, v: string, ind: string) {
   text_add(&out, "  codec_json_end(w);\n");
   text_add(&out, "}\n\n");
 
-  // Checked while compiling: a zero value reads back as written.
+  // checked while compiling: a zero value reads back as written.
   text_add(&out, "@rule fn {name}__codec_round_trip(p: Program) -> Verdict {{\n");
   text_add(&out, "  var mem: uint8[4096];\n");
   text_add(&out, "  var b: CodecBuf;\n");

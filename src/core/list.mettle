@@ -1,4 +1,4 @@
-// CodecList<T>: a growable array; the zero value is ready to use.
+// CodecList<T>: a growable array, the zero value is ready to use.
 import "std/mem";
 import "codec/core/status";
 
@@ -8,8 +8,8 @@ export struct CodecList<T> {
   cap: int64;
 }
 
-// Makes room for at least `need` items in total. Returns false when memory
-// runs out; the list is unchanged then.
+// makes room for at least `need` items in total. returns false when memory
+// runs out, the list is unchanged then.
 export fn codec_list_reserve<T>(l: CodecList<T>*, need: int64) -> bool {
   if (need <= l->cap) { return true; }
   var nc: int64 = l->cap * 2;
@@ -22,7 +22,7 @@ export fn codec_list_reserve<T>(l: CodecList<T>*, need: int64) -> bool {
   return true;
 }
 
-// Appends v. Returns false when memory runs out.
+// appends v. returns false when memory runs out.
 @inline export fn codec_list_push<T>(l: CodecList<T>*, v: T) -> bool {
   if (l->len == l->cap) {
     if (!codec_list_reserve(l, l->len + 1)) { return false; }
@@ -32,7 +32,7 @@ export fn codec_list_reserve<T>(l: CodecList<T>*, need: int64) -> bool {
   return true;
 }
 
-// Frees the items array and empties the list. It does not free what the
+// frees the items array and empties the list. it does not free what the
 // items point to.
 export fn codec_list_free<T>(l: CodecList<T>*) {
   if (l->data != 0) { free(l->data); }

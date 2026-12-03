@@ -1,4 +1,4 @@
-// Error codes shared by every Codec reader and writer. 0 means success.
+// error codes shared by every Codec reader and writer. 0 means success.
 
 export const CODEC_OK = 0;
 export const CODEC_ERR_TRUNCATED = 1;  // the input ended inside a value

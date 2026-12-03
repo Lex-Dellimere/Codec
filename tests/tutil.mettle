@@ -1,4 +1,4 @@
-// Small check helpers shared by the test programs.
+// small check helpers shared by the test programs.
 import "std/io";
 import "std/mem";
 import "std/file";
@@ -54,7 +54,7 @@ export fn t_done(name: string) -> int32 {
   return 0;
 }
 
-// Reads a whole file into a new malloc block; empty on failure.
+// reads a whole file into a new malloc block. empty on failure.
 export fn t_read_file(path: string) -> string {
   var out: string;
   var fd: int64 = file_open(path, FILE_READ);
@@ -83,7 +83,7 @@ fn t_nib(c: int32) -> int32 {
   return c - 48;
 }
 
-// Hex text to bytes in a new malloc block.
+// hex text to bytes in a new malloc block.
 export fn t_unhex(h: string) -> string {
   var n: int64 = (int64)h.length / 2;
   var p: uint8* = (uint8*)malloc(n + 1);
@@ -96,7 +96,7 @@ export fn t_unhex(h: string) -> string {
   return out;
 }
 
-// Splits text at byte `sep`, returning the next piece and moving *pos past it.
+// splits text at byte `sep`, returning the next piece and moving *pos past it.
 export fn t_field(s: string, pos: int64*, sep: int32) -> string {
   var start: int64 = *pos;
   var i: int64 = start;
@@ -108,7 +108,7 @@ export fn t_field(s: string, pos: int64*, sep: int32) -> string {
   return out;
 }
 
-// A copy of s in a new malloc block.
+// a copy of s in a new malloc block.
 export fn t_copy(s: string) -> string {
   var p: uint8* = (uint8*)malloc((int64)s.length + 1);
   memcpy(p, s.chars, (int64)s.length);

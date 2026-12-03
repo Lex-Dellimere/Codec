@@ -1,5 +1,5 @@
-// MessagePack reader over a CodecReader; strings and binary come back as views into the input.
-// Lengths and counts are checked against the bytes left; skip and check use an explicit stack and a depth limit.
+// MessagePack reader over a CodecReader. strings and binary come back as views into the input.
+// lengths and counts are checked against the bytes left. skip and check use an explicit stack.
 import "codec/core/status";
 import "codec/core/varint";
 import "codec/core/reader";
@@ -16,7 +16,7 @@ export const CODEC_MP_ARRAY = 9;    // `n` items follow
 export const CODEC_MP_MAP = 10;     // `n` key/value pairs follow
 export const CODEC_MP_EXT = 11;     // `ext_type` and `data`
 
-// Nesting limit codec_mp_skip and codec_mp_check use unless told otherwise.
+// nesting limit codec_mp_skip and codec_mp_check use unless told otherwise.
 export const CODEC_MP_DEPTH = 512;
 
 export struct CodecMpValue {
@@ -40,7 +40,7 @@ fn codec_mp_blob(r: CodecReader*, v: CodecMpValue*, kind: int32, n: int64) -> bo
 fn codec_mp_container(r: CodecReader*, v: CodecMpValue*, kind: int32, n: int64) -> bool {
   v->kind = kind;
   v->n = n;
-  // Each item takes at least one byte, so a count past what is left is a lie.
+  // each item takes at least one byte, so a count past what is left is a lie.
   var items: int64 = n;
   if (kind == CODEC_MP_MAP) { items = n * 2; }
   if (items > codec_rd_left(r)) {
@@ -63,8 +63,8 @@ fn codec_mp_set_int(v: CodecMpValue*, x: int64) -> bool {
   return true;
 }
 
-// Reads the next value or header into v. Returns false at the end of input or
-// on an error; r->err tells which (CODEC_OK at a clean end).
+// reads the next value or header into v. returns false at the end of input or
+// on an error. r->err tells which (CODEC_OK at a clean end).
 export fn codec_mp_read(r: CodecReader*, v: CodecMpValue*) -> bool {
   if (r->pos >= r->len) {
     v->kind = 0;
@@ -78,9 +78,20 @@ export fn codec_mp_read(r: CodecReader*, v: CodecMpValue*) -> bool {
   if (c < 0xa0) { return codec_mp_container(r, v, CODEC_MP_ARRAY, (int64)(c & 15)); }
   if (c < 0xc0) { return codec_mp_blob(r, v, CODEC_MP_STR, (int64)(c & 31)); }
   switch (c) {
-    case 0xc0: { v->kind = CODEC_MP_NIL; return true; }
-    case 0xc2: { v->kind = CODEC_MP_BOOL; v->b = false; return true; }
-    case 0xc3: { v->kind = CODEC_MP_BOOL; v->b = true; return true; }
+    case 0xc0: {
+      v->kind = CODEC_MP_NIL;
+      return true;
+    }
+    case 0xc2: {
+      v->kind = CODEC_MP_BOOL;
+      v->b = false;
+      return true;
+    }
+    case 0xc3: {
+      v->kind = CODEC_MP_BOOL;
+      v->b = true;
+      return true;
+    }
     case 0xc4: { return codec_mp_blob(r, v, CODEC_MP_BIN, (int64)codec_rd_u8(r)); }
     case 0xc5: { return codec_mp_blob(r, v, CODEC_MP_BIN, (int64)codec_rd_be16(r)); }
     case 0xc6: { return codec_mp_blob(r, v, CODEC_MP_BIN, (int64)codec_rd_be32(r)); }
@@ -97,9 +108,18 @@ export fn codec_mp_read(r: CodecReader*, v: CodecMpValue*) -> bool {
       v->f = codec_bits_f64(codec_rd_be64(r));
       return r->err == CODEC_OK;
     }
-    case 0xcc: { codec_mp_set_int(v, (int64)codec_rd_u8(r)); return r->err == CODEC_OK; }
-    case 0xcd: { codec_mp_set_int(v, (int64)codec_rd_be16(r)); return r->err == CODEC_OK; }
-    case 0xce: { codec_mp_set_int(v, (int64)codec_rd_be32(r)); return r->err == CODEC_OK; }
+    case 0xcc: {
+      codec_mp_set_int(v, (int64)codec_rd_u8(r));
+      return r->err == CODEC_OK;
+    }
+    case 0xcd: {
+      codec_mp_set_int(v, (int64)codec_rd_be16(r));
+      return r->err == CODEC_OK;
+    }
+    case 0xce: {
+      codec_mp_set_int(v, (int64)codec_rd_be32(r));
+      return r->err == CODEC_OK;
+    }
     case 0xcf: {
       var u: uint64 = codec_rd_be64(r);
       if (u > 0x7fffffffffffffff) {
@@ -111,10 +131,22 @@ export fn codec_mp_read(r: CodecReader*, v: CodecMpValue*) -> bool {
       }
       return r->err == CODEC_OK;
     }
-    case 0xd0: { codec_mp_set_int(v, (int64)(int8)codec_rd_u8(r)); return r->err == CODEC_OK; }
-    case 0xd1: { codec_mp_set_int(v, (int64)(int16)codec_rd_be16(r)); return r->err == CODEC_OK; }
-    case 0xd2: { codec_mp_set_int(v, (int64)(int32)codec_rd_be32(r)); return r->err == CODEC_OK; }
-    case 0xd3: { codec_mp_set_int(v, (int64)codec_rd_be64(r)); return r->err == CODEC_OK; }
+    case 0xd0: {
+      codec_mp_set_int(v, (int64)(int8)codec_rd_u8(r));
+      return r->err == CODEC_OK;
+    }
+    case 0xd1: {
+      codec_mp_set_int(v, (int64)(int16)codec_rd_be16(r));
+      return r->err == CODEC_OK;
+    }
+    case 0xd2: {
+      codec_mp_set_int(v, (int64)(int32)codec_rd_be32(r));
+      return r->err == CODEC_OK;
+    }
+    case 0xd3: {
+      codec_mp_set_int(v, (int64)codec_rd_be64(r));
+      return r->err == CODEC_OK;
+    }
     case 0xd4: { return codec_mp_ext_value(r, v, 1); }
     case 0xd5: { return codec_mp_ext_value(r, v, 2); }
     case 0xd6: { return codec_mp_ext_value(r, v, 4); }
@@ -145,7 +177,7 @@ export fn codec_mp_peek(r: CodecReader*) -> int32 {
   return v.kind;
 }
 
-// Typed reads. Each reads one value; a value of another kind fails the reader
+// typed reads. each reads one value. a value of another kind fails the reader
 // with CODEC_ERR_TYPE and returns zero.
 
 fn codec_mp_want(r: CodecReader*, v: CodecMpValue*, kind: int32) -> bool {
@@ -160,7 +192,7 @@ fn codec_mp_want(r: CodecReader*, v: CodecMpValue*, kind: int32) -> bool {
   return true;
 }
 
-// Reads nil if it is next and returns true; otherwise reads nothing.
+// reads nil if it is next and returns true. otherwise reads nothing.
 export fn codec_mp_read_nil(r: CodecReader*) -> bool {
   if (r->pos < r->len && r->data[r->pos] == 0xc0) {
     r->pos = r->pos + 1;
@@ -213,7 +245,7 @@ export fn codec_mp_read_float(r: CodecReader*) -> float64 {
   return 0.0;
 }
 
-// A string as a view into the input. It is not checked for UTF-8; use
+// a string as a view into the input. it is not checked for UTF-8. use
 // codec_utf8_valid_string when that matters.
 export fn codec_mp_read_str(r: CodecReader*) -> string {
   var empty: string;
@@ -268,7 +300,7 @@ export fn codec_mp_read_map(r: CodecReader*) -> int64 {
   return v.n;
 }
 
-// An extension: its type goes to *ext_type, its data comes back as a view.
+// an extension: its type goes to *ext_type, its data comes back as a view.
 export fn codec_mp_read_ext(r: CodecReader*, ext_type: int32*) -> string {
   var v: CodecMpValue;
   var empty: string;
@@ -277,7 +309,7 @@ export fn codec_mp_read_ext(r: CodecReader*, ext_type: int32*) -> string {
   return v.data;
 }
 
-// Decodes timestamp extension data (type -1) of 4, 8 or 12 bytes. Returns
+// decodes timestamp extension data (type -1) of 4, 8 or 12 bytes. returns
 // false if the size is wrong or nanoseconds are out of range.
 export fn codec_mp_timestamp_of(data: string, sec: int64*, nsec: int64*) -> bool {
   var p: uint8* = data.chars;
@@ -315,8 +347,8 @@ export fn codec_mp_read_timestamp(r: CodecReader*, sec: int64*, nsec: int64*) ->
   return true;
 }
 
-// Skips one whole value, nested items included. Fails with CODEC_ERR_DEPTH
-// past max_depth levels (512 at most). Works with a counter, not recursion.
+// skips one whole value, nested items included. fails with CODEC_ERR_DEPTH
+// past max_depth levels (512 at most). works with a counter, not recursion.
 export fn codec_mp_skip(r: CodecReader*, max_depth: int32) -> bool {
   var stack: int64[512];
   var depth: int32 = 0;
@@ -351,8 +383,8 @@ export fn codec_mp_skip(r: CodecReader*, max_depth: int32) -> bool {
   return false;
 }
 
-// Checks that data holds exactly one well-formed value, nesting at most
-// max_depth (at most 512) levels. Returns CODEC_OK or the error code.
+// checks that data holds exactly one well-formed value, nesting at most
+// max_depth (at most 512) levels. returns CODEC_OK or the error code.
 export fn codec_mp_check(data: uint8*, n: int64, max_depth: int32) -> int32 {
   var r: CodecReader;
   codec_rd_init(&r, data, n);

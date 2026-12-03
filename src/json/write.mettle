@@ -1,5 +1,5 @@
 // JSON writer (RFC 8259): each call appends one value, key or bracket to a CodecBuf.
-// Misuse, such as a value where a key belongs or end() with nothing open, sets CODEC_ERR_STATE.
+// misuse, such as a value where a key belongs or end() with nothing open, sets CODEC_ERR_STATE.
 import "std/mem";
 import "codec/core/status";
 import "codec/core/varint";
@@ -16,12 +16,12 @@ export const CODEC_JSON_NAN_ERROR = 8;    // NaN and infinity are an error inste
 
 const LV_OBJECT = 1;   // an object (else an array)
 const LV_ITEMS = 2;    // has at least one member already
-const LV_KEY = 4;      // a key was written; its value comes next
+const LV_KEY = 4;      // a key was written. its value comes next
 
 export struct CodecJson {
   out: CodecBuf*;
   flags: int32;
-  indent: int32;       // spaces per level; 0 writes compact JSON
+  indent: int32;       // spaces per level, 0 writes compact JSON
   depth: int32;
   done: bool;          // a complete top-level value has been written
   err: int32;
@@ -41,7 +41,7 @@ export fn codec_json_init(w: CodecJson*, out: CodecBuf*) {
   codec_json_init_flags(w, out, 0);
 }
 
-// Pretty output: a newline before each member and `spaces` per level.
+// pretty output: a newline before each member and `spaces` per level.
 export fn codec_json_pretty(w: CodecJson*, spaces: int32) {
   w->indent = spaces;
 }
@@ -50,7 +50,7 @@ fn codec_json_fail(w: CodecJson*, err: int32) {
   if (w->err == CODEC_OK) { w->err = err; }
 }
 
-// Checks the buffer state and that everything opened was closed. Returns
+// checks the buffer state and that everything opened was closed. returns
 // CODEC_OK or the first error.
 export fn codec_json_finish(w: CodecJson*) -> int32 {
   if (w->err == CODEC_OK && w->out->err != CODEC_OK) { w->err = w->out->err; }
@@ -67,8 +67,8 @@ fn codec_json_newline(w: CodecJson*, depth: int32) {
   w->out->len = w->out->len + n + 1;
 }
 
-// Called before every value: writes the comma or colon spacing it needs and
-// checks the value is allowed here. Returns false when it is not.
+// called before every value: writes the comma or colon spacing it needs and
+// checks the value is allowed here. returns false when it is not.
 fn codec_json_before_value(w: CodecJson*) -> bool {
   if (w->err != CODEC_OK) { return false; }
   if (w->depth == 0) {
@@ -137,7 +137,7 @@ export fn codec_json_end(w: CodecJson*) {
   codec_json_after_value(w);
 }
 
-// True if any of the 8 bytes in x needs escaping: below 0x20, '"', '\\', or
+// true if any of the 8 bytes in x needs escaping: below 0x20, '"', '\\', or
 // 0x80 and up (checked as UTF-8 on the slow path).
 @inline fn codec_json_word_special(x: uint64) -> bool {
   var ones: uint64 = 0x0101010101010101;
@@ -164,7 +164,7 @@ fn codec_json_u_escape(b: CodecBuf*, cp: int32) {
   b->len = b->len + 6;
 }
 
-// Length of the valid UTF-8 sequence at s[i..n), or 0 if it is not valid.
+// length of the valid UTF-8 sequence at s[i..n), or 0 if it is not valid.
 fn codec_utf8_seq(s: uint8*, i: int64, n: int64) -> int64 {
   var c: int32 = (int32)s[i];
   var need: int64 = 0;
@@ -180,11 +180,12 @@ fn codec_utf8_decode(s: uint8*, len: int64) -> int32 {
   var c: int32 = (int32)s[0];
   if (len == 2) { return ((c & 0x1f) << 6) | ((int32)s[1] & 0x3f); }
   if (len == 3) { return ((c & 0x0f) << 12) | (((int32)s[1] & 0x3f) << 6) | ((int32)s[2] & 0x3f); }
-  return ((c & 0x07) << 18) | (((int32)s[1] & 0x3f) << 12) | (((int32)s[2] & 0x3f) << 6) | ((int32)s[3] & 0x3f);
+  return ((c & 0x07) << 18) | (((int32)s[1] & 0x3f) << 12) | (((int32)s[2] & 0x3f) << 6) |
+      ((int32)s[3] & 0x3f);
 }
 
-// The common case: a short string with nothing to escape, copied in one go.
-// Returns false (writing nothing) if the string needs the full path.
+// the common case: a short string with nothing to escape, copied in one go.
+// returns false (writing nothing) if the string needs the full path.
 @inline fn codec_json_quoted_plain(w: CodecJson*, s: uint8*, n: int64) -> bool {
   if (n > 256) { return false; }
   var i: int64 = 0;
@@ -194,7 +195,10 @@ fn codec_utf8_decode(s: uint8*, len: int64) -> int32 {
   }
   while (i < n) {
     var c: int32 = (int32)s[i];
-    if (c < 0x20 || c == 34 || c == 92 || c >= 0x80 || (c == 47 && (w->flags & CODEC_JSON_ESCAPE_SLASH) != 0)) { return false; }
+    if (c < 0x20 || c == 34 || c == 92 || c >= 0x80 ||
+        (c == 47 && (w->flags & CODEC_JSON_ESCAPE_SLASH) != 0)) {
+      return false;
+    }
     i = i + 1;
   }
   var p: uint8* = codec_buf_reserve(w->out, n + 2);
@@ -216,7 +220,8 @@ fn codec_json_quoted(w: CodecJson*, s: uint8*, n: int64) {
     while (i + 8 <= n && !codec_json_word_special(codec_get_le64(s + i))) { i = i + 8; }
     if (i >= n) { break; }
     var c: int32 = (int32)s[i];
-    if (c >= 0x20 && c != 34 && c != 92 && c < 0x80 && !(c == 47 && (w->flags & CODEC_JSON_ESCAPE_SLASH) != 0)) {
+    if (c >= 0x20 && c != 34 && c != 92 && c < 0x80 &&
+        !(c == 47 && (w->flags & CODEC_JSON_ESCAPE_SLASH) != 0)) {
       i = i + 1;
       continue;
     }
@@ -319,13 +324,14 @@ export fn codec_json_null(w: CodecJson*) {
 
 export fn codec_json_bool(w: CodecJson*, v: bool) {
   if (!codec_json_before_value(w)) { return; }
-  if (v) { codec_buf_string(w->out, "true"); } else { codec_buf_string(w->out, "false"); }
+  if (v) { codec_buf_string(w->out, "true"); }
+  else { codec_buf_string(w->out, "false"); }
   codec_json_after_value(w);
 }
 
 const CODEC_DIGITS2: string = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
 
-// Writes v in decimal at p; returns the length (1 to 20).
+// writes v in decimal at p. returns the length (1 to 20).
 export fn codec_format_u64(v: uint64, p: uint8*) -> int32 {
   var tmp: uint8[24];
   var i: int32 = 24;
@@ -383,7 +389,7 @@ fn codec_json_not_finite(w: CodecJson*) {
   codec_json_after_value(w);
 }
 
-// A float64 in its shortest exact form. NaN and the infinities have no JSON
+// a float64 in its shortest exact form. NaN and the infinities have no JSON
 // form: they are written as null, or are an error with CODEC_JSON_NAN_ERROR.
 export fn codec_json_float(w: CodecJson*, v: float64) {
   if (!codec_json_before_value(w)) { return; }
@@ -398,7 +404,7 @@ export fn codec_json_float(w: CodecJson*, v: float64) {
   codec_json_after_value(w);
 }
 
-// A float32 in the shortest form that reads back as the same float32.
+// a float32 in the shortest form that reads back as the same float32.
 export fn codec_json_float32(w: CodecJson*, v: float32) {
   if (!codec_json_before_value(w)) { return; }
   var p: uint8* = codec_buf_reserve(w->out, 32);
@@ -412,7 +418,7 @@ export fn codec_json_float32(w: CodecJson*, v: float32) {
   codec_json_after_value(w);
 }
 
-// Copies text that is already valid JSON (a value) as it is. Not checked.
+// copies text that is already valid JSON (a value) as it is. not checked.
 export fn codec_json_raw(w: CodecJson*, text: string) {
   if (!codec_json_before_value(w)) { return; }
   codec_buf_string(w->out, text);

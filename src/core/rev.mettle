@@ -1,4 +1,5 @@
-// CodecRev: a byte buffer that grows toward the front, so a protobuf message is written last field first.
+// CodecRev: a byte buffer that grows toward the front, so a protobuf message is written last field
+// first.
 import "std/mem";
 import "codec/core/status";
 import "codec/core/varint";
@@ -8,7 +9,7 @@ export struct CodecRev {
   pos: int64;
   cap: int64;
   err: int32;
-  limit: int64;   // most bytes this buffer may hold; 0 means no limit
+  limit: int64;   // most bytes this buffer may hold, 0 means no limit
 }
 
 export fn codec_rev_init(w: CodecRev*, cap: int64) {
@@ -19,7 +20,11 @@ export fn codec_rev_init(w: CodecRev*, cap: int64) {
   w->limit = 0;
   if (cap > 0) {
     w->data = (uint8*)malloc(cap);
-    if (w->data == 0) { w->err = CODEC_ERR_NOMEM; } else { w->cap = cap; w->pos = cap; }
+    if (w->data == 0) { w->err = CODEC_ERR_NOMEM; }
+    else {
+      w->cap = cap;
+      w->pos = cap;
+    }
   }
 }
 
@@ -47,7 +52,7 @@ export fn codec_rev_view(w: CodecRev*) -> string {
   return s;
 }
 
-// Copies the output into a new malloc block (free it with free(s.chars)).
+// copies the output into a new malloc block (free it with free(s.chars)).
 export fn codec_rev_copy(w: CodecRev*) -> string {
   var n: int64 = w->cap - w->pos;
   var s: string;
@@ -86,7 +91,7 @@ export fn codec_rev_copy(w: CodecRev*) -> string {
   return true;
 }
 
-// Makes room for n bytes in front of what is written and returns where they
+// makes room for n bytes in front of what is written and returns where they
 // go (the caller must fill all n), or 0 if they do not fit.
 @inline export fn codec_rev_reserve(w: CodecRev*, n: int64) -> uint8* {
   if (w->pos < n || w->err != CODEC_OK) {

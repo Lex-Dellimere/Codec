@@ -1,4 +1,4 @@
-// Loading imports and resolving type names, after parsing.
+// loading imports and resolving type names, after parsing.
 import "std/mem";
 import "std/file";
 import "codec/core/list";
@@ -23,8 +23,8 @@ fn codec_pbc_read(path: string, out: string*) -> bool {
   return got == n;
 }
 
-// Loads a file by import name (searching the include directories), parses it
-// and, in turn, everything it imports. Returns the file's index, or -1.
+// loads a file by import name (searching the include directories), parses it
+// and, in turn, everything it imports. returns the file's index, or -1.
 export fn codec_pbc_load(set: CodecPbcSet*, name: string) -> int32 {
   for i in 0..set->files.len {
     if (set->files.data[i].path == name) { return (int32)i; }
@@ -83,7 +83,7 @@ fn codec_pbc_parent_scope(s: string) -> string {
   return out;
 }
 
-// Resolves `name` as written inside `scope` (a package or message full name),
+// resolves `name` as written inside `scope` (a package or message full name),
 // searching from the innermost scope outward, as protoc does.
 fn codec_pbc_resolve_name(set: CodecPbcSet*, scope: string, name: string, is_enum: bool*) -> int32 {
   if (name.length > 0 && name.chars[0] == 46) {
@@ -109,7 +109,7 @@ fn codec_pbc_field_where(set: CodecPbcSet*, m: CodecPbcMessage*, f: CodecPbcFiel
   return "{path}:{f->line}:{f->col}";
 }
 
-// Resolves every named type. Returns false (with set->error) on the first
+// resolves every named type. returns false (with set->error) on the first
 // name that does not resolve.
 export fn codec_pbc_resolve(set: CodecPbcSet*) -> bool {
   if (set->failed) { return false; }
@@ -130,12 +130,20 @@ export fn codec_pbc_resolve(set: CodecPbcSet*) -> bool {
       if (is_enum) {
         f->kind = CODEC_PBT_ENUM;
         if (m->syntax == 3 && set->enums.data[r].closed) {
-          codec_pbc_fail(set, codec_pbc_field_where(set, m, f), "a proto3 message cannot use the proto2 enum '{f->type_name}'");
+          codec_pbc_fail(
+            set,
+            codec_pbc_field_where(set, m, f),
+            "a proto3 message cannot use the proto2 enum '{f->type_name}'"
+          );
           return false;
         }
       }
       if (f->packed == 1 && (f->label != CODEC_PBL_REPEATED || f->kind == CODEC_PBT_MESSAGE)) {
-        codec_pbc_fail(set, codec_pbc_field_where(set, m, f), "only repeated number, bool and enum fields can be packed");
+        codec_pbc_fail(
+          set,
+          codec_pbc_field_where(set, m, f),
+          "only repeated number, bool and enum fields can be packed"
+        );
         return false;
       }
     }

@@ -1,5 +1,5 @@
-// Float to text with Grisu2 (Loitsch, 2010): digits that always read back exactly.
-// Output follows JavaScript's Number formatting: 1, 0.5, 1.5e+300, 1e-7.
+// float to text with Grisu2 (Loitsch, 2010): digits that always read back exactly.
+// output follows JavaScript's Number formatting: 1, 0.5, 1.5e+300, 1e-7.
 import "codec/core/varint";
 import "codec/json/pow10";
 
@@ -17,11 +17,26 @@ struct CodecDiyFp {
 
 @inline fn codec_clz64(x: uint64) -> int32 {
   var n: int32 = 0;
-  if ((x >> 32) == 0) { n = n + 32; x = x << 32; }
-  if ((x >> 48) == 0) { n = n + 16; x = x << 16; }
-  if ((x >> 56) == 0) { n = n + 8; x = x << 8; }
-  if ((x >> 60) == 0) { n = n + 4; x = x << 4; }
-  if ((x >> 62) == 0) { n = n + 2; x = x << 2; }
+  if ((x >> 32) == 0) {
+    n = n + 32;
+    x = x << 32;
+  }
+  if ((x >> 48) == 0) {
+    n = n + 16;
+    x = x << 16;
+  }
+  if ((x >> 56) == 0) {
+    n = n + 8;
+    x = x << 8;
+  }
+  if ((x >> 60) == 0) {
+    n = n + 4;
+    x = x << 4;
+  }
+  if ((x >> 62) == 0) {
+    n = n + 2;
+    x = x << 2;
+  }
   if ((x >> 63) == 0) { n = n + 1; }
   return n;
 }
@@ -65,7 +80,14 @@ fn codec_count_digits32(n: uint32) -> int32 {
   return 9;
 }
 
-fn codec_grisu_round(buf: uint8*, len: int32, delta: uint64, rest: uint64, ten_kappa: uint64, wp_w: uint64) {
+fn codec_grisu_round(
+  buf: uint8*,
+  len: int32,
+  delta: uint64,
+  rest: uint64,
+  ten_kappa: uint64,
+  wp_w: uint64
+) {
   while (rest < wp_w && delta - rest >= ten_kappa &&
          (rest + ten_kappa < wp_w || wp_w - rest > rest + ten_kappa - wp_w)) {
     buf[len - 1] = buf[len - 1] - 1;
@@ -73,8 +95,8 @@ fn codec_grisu_round(buf: uint8*, len: int32, delta: uint64, rest: uint64, ten_k
   }
 }
 
-// Writes the digits of W (between Mp minus delta and Mp) to buf. Returns the
-// digit count; *k gets the decimal exponent adjustment.
+// writes the digits of W (between Mp minus delta and Mp) to buf. returns the
+// digit count, *k gets the decimal exponent adjustment.
 fn codec_digit_gen(w: CodecDiyFp, mp: CodecDiyFp, delta: uint64, buf: uint8*, k: int32*) -> int32 {
   var shift: uint64 = (uint64)(-mp.e);
   var one_f: uint64 = (uint64)1 << shift;
@@ -122,7 +144,7 @@ fn codec_digit_gen(w: CodecDiyFp, mp: CodecDiyFp, delta: uint64, buf: uint8*, k:
 }
 
 // Grisu2 core for a positive finite f * 2^e whose significand has `hidden` as its implicit top bit.
-// Writes digits to buf (at least 18 bytes); the value is digits * 10^(*k). Returns the digit count.
+// writes digits to buf (at least 18 bytes), the value is digits * 10^(*k). returns the digit count.
 fn codec_grisu2(f: uint64, e: int32, hidden: uint64, buf: uint8*, k: int32*) -> int32 {
   var v: CodecDiyFp = codec_diy(f, e);
   var pl: CodecDiyFp = codec_diy_norm(codec_diy((f << 1) + 1, e - 1));
@@ -130,7 +152,7 @@ fn codec_grisu2(f: uint64, e: int32, hidden: uint64, buf: uint8*, k: int32*) -> 
   if (f == hidden) { mi = codec_diy((f << 2) - 1, e - 2); }
   mi.f = mi.f << (uint64)(mi.e - pl.e);
   mi.e = pl.e;
-  // A cached power c = 10^-K that brings pl's exponent into [-60, -32].
+  // a cached power c = 10^-K that brings pl's exponent into [-60, -32].
   var dk: float64 = (float64)(-61 - pl.e) * 0.30102999566398114 + 347.0;
   var kk: int32 = (int32)dk;
   if (dk - (float64)kk > 0.0) { kk = kk + 1; }
@@ -213,7 +235,7 @@ fn codec_prettify(digits: uint8*, len: int32, k: int32, out: uint8*) -> int32 {
   return codec_put_exp(out, pos, kk - 1);
 }
 
-// Formats a finite float64 into out (at least 32 bytes). Returns the length,
+// formats a finite float64 into out (at least 32 bytes). returns the length,
 // or 0 for NaN and the infinities, which JSON cannot hold.
 export fn codec_format_f64(v: float64, out: uint8*) -> int32 {
   var bits: uint64 = codec_f64_bits(v);

@@ -1,4 +1,4 @@
-// CodecBuf: a growing byte buffer. A failed write sets `err` and later writes do nothing.
+// CodecBuf: a growing byte buffer. a failed write sets `err` and later writes do nothing.
 import "std/mem";
 import "codec/core/status";
 import "codec/core/varint";
@@ -9,10 +9,10 @@ export struct CodecBuf {
   cap: int64;
   err: int32;     // CODEC_OK, or the first error (CODEC_ERR_NOMEM, CODEC_ERR_LIMIT)
   fixed: bool;    // the memory belongs to the caller and never grows
-  limit: int64;   // most bytes this buffer may hold; 0 means no limit
+  limit: int64;   // most bytes this buffer may hold, 0 means no limit
 }
 
-// Owns its memory; cap is a first size hint in bytes.
+// owns its memory. cap is a first size hint in bytes.
 export fn codec_buf_init(b: CodecBuf*, cap: int64) {
   b->data = (uint8*)0;
   b->len = 0;
@@ -22,11 +22,12 @@ export fn codec_buf_init(b: CodecBuf*, cap: int64) {
   b->limit = 0;
   if (cap > 0) {
     b->data = (uint8*)malloc(cap);
-    if (b->data == 0) { b->err = CODEC_ERR_NOMEM; } else { b->cap = cap; }
+    if (b->data == 0) { b->err = CODEC_ERR_NOMEM; }
+    else { b->cap = cap; }
   }
 }
 
-// Writes into caller memory: mem[0..cap). Running out sets CODEC_ERR_LIMIT.
+// writes into caller memory: mem[0..cap). running out sets CODEC_ERR_LIMIT.
 export fn codec_buf_fixed(b: CodecBuf*, mem: uint8*, cap: int64) {
   b->data = mem;
   b->len = 0;
@@ -45,7 +46,7 @@ export fn codec_buf_free(b: CodecBuf*) {
   b->fixed = false;
 }
 
-// Empties the buffer but keeps its memory, and clears the error.
+// empties the buffer but keeps its memory, and clears the error.
 export fn codec_buf_clear(b: CodecBuf*) {
   b->len = 0;
   b->err = CODEC_OK;
@@ -58,8 +59,8 @@ export fn codec_buf_view(b: CodecBuf*) -> string {
   return s;
 }
 
-// Hands the bytes to the caller (free them with free(s.chars)) and empties
-// the buffer. A fixed buffer returns a view of the caller's own memory.
+// hands the bytes to the caller (free them with free(s.chars)) and empties
+// the buffer. a fixed buffer returns a view of the caller's own memory.
 export fn codec_buf_take(b: CodecBuf*) -> string {
   var s: string = codec_buf_view(b);
   if (!b->fixed) {
@@ -96,7 +97,7 @@ export fn codec_buf_take(b: CodecBuf*) -> string {
   return true;
 }
 
-// Returns where n more bytes can go, or 0 if they cannot. The caller writes
+// returns where n more bytes can go, or 0 if they cannot. the caller writes
 // them and then adds n to b->len.
 @inline export fn codec_buf_reserve(b: CodecBuf*, n: int64) -> uint8* {
   if (b->cap - b->len < n || b->err != CODEC_OK) {

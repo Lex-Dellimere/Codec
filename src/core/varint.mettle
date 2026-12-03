@@ -1,6 +1,6 @@
-// Varints, zigzag and fixed-width integers. The put functions write to memory the caller has sized.
+// varints, zigzag and fixed-width integers. the put functions write to memory the caller has sized.
 
-// Bytes a varint takes: 1 to 10.
+// bytes a varint takes: 1 to 10.
 @inline export fn codec_varint_size(v: uint64) -> int64 {
   if (v < 128) { return 1; }
   var n: int64 = 1;
@@ -11,7 +11,7 @@
   return n;
 }
 
-// Writes v as a varint (LEB128) at p. Returns the bytes written.
+// writes v as a varint (LEB128) at p. returns the bytes written.
 @inline export fn codec_put_varint(p: uint8*, v: uint64) -> int64 {
   if (v < 128) {
     p[0] = (uint8)v;
@@ -27,7 +27,7 @@
   return n + 1;
 }
 
-// Zigzag maps signed to unsigned so small negatives stay short.
+// zigzag maps signed to unsigned so small negatives stay short.
 @inline export fn codec_zigzag64(v: int64) -> uint64 {
   return ((uint64)v << 1) ^ (uint64)(v >> 63);
 }
@@ -88,7 +88,9 @@
 @inline export fn codec_bits_f32(b: uint32) -> float32 { return *(float32*)&b; }
 
 @test fn codec_test_varint_size() -> int32 {
-  if (codec_varint_size(0) != 1 || codec_varint_size(127) != 1 || codec_varint_size(128) != 2) { return 1; }
+  if (codec_varint_size(0) != 1 || codec_varint_size(127) != 1 || codec_varint_size(128) != 2) {
+    return 1;
+  }
   if (codec_varint_size(0xffffffffffffffff) != 10) { return 2; }
   return 0;
 }

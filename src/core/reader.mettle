@@ -1,4 +1,5 @@
-// CodecReader: a bounds-checked cursor over input bytes. The first error is kept in `err`; later reads return 0.
+// CodecReader: a bounds-checked cursor over input bytes. the first error is kept in `err`. later
+// reads return 0.
 import "codec/core/status";
 import "codec/core/varint";
 
@@ -47,8 +48,8 @@ export fn codec_rd_init_string(r: CodecReader*, s: string) {
   return v;
 }
 
-// Returns a pointer to the next n bytes and moves past them, without copying.
-// Returns 0 (and fails the reader) if fewer than n bytes are left.
+// returns a pointer to the next n bytes and moves past them, without copying.
+// returns 0 (and fails the reader) if fewer than n bytes are left.
 @inline export fn codec_rd_take(r: CodecReader*, n: int64) -> uint8* {
   if (n < 0 || n > r->len - r->pos) {
     codec_rd_fail(r, CODEC_ERR_TRUNCATED);
@@ -91,7 +92,7 @@ export fn codec_rd_skip(r: CodecReader*, n: int64) {
   return (uint64)0;
 }
 
-// Reads a varint of up to 10 bytes. More than 10 bytes, or a 10th byte with
+// reads a varint of up to 10 bytes. more than 10 bytes, or a 10th byte with
 // bits past 64, is CODEC_ERR_VARINT.
 @inline export fn codec_rd_varint(r: CodecReader*) -> uint64 {
   if (r->pos < r->len) {
@@ -102,7 +103,7 @@ export fn codec_rd_skip(r: CodecReader*, n: int64) {
     }
   }
   if (r->len - r->pos < 10) { return codec_rd_varint_slow(r); }
-  // At least 10 bytes are there: no length checks inside the loop.
+  // at least 10 bytes are there: no length checks inside the loop.
   var p: uint8* = r->data + r->pos;
   var v: uint64 = 0;
   var i: int64 = 0;

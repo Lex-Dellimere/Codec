@@ -14,14 +14,21 @@ fn mp_dump(r: CodecReader*, out: StrBuf*) {
   switch (v.kind) {
     case 1: { strbuf_append_string(out, "nil"); }
     case 2: {
-      if (v.b) { strbuf_append_string(out, "true"); } else { strbuf_append_string(out, "false"); }
+      if (v.b) { strbuf_append_string(out, "true"); }
+      else { strbuf_append_string(out, "false"); }
     }
     case 3: { strbuf_append_int(out, v.i); }
     case 4: { strbuf_append_uint(out, v.u); }
     case 5: { dump_float(out, v.f); }
     case 6: { dump_float(out, v.f); }
-    case 7: { strbuf_append_string(out, "s"); dump_hex(out, v.data); }
-    case 8: { strbuf_append_string(out, "b"); dump_hex(out, v.data); }
+    case 7: {
+      strbuf_append_string(out, "s");
+      dump_hex(out, v.data);
+    }
+    case 8: {
+      strbuf_append_string(out, "b");
+      dump_hex(out, v.data);
+    }
     case 9: {
       strbuf_append_string(out, "[");
       for i in 0..v.n {
@@ -132,13 +139,20 @@ fn main() -> int32 {
     var enc_hex: string = t_field(text, &pos, 9);
     var canon_hex: string = t_field(text, &pos, 10);
     var enc: string = t_unhex(enc_hex);
-    t_eq("suite check " + enc_hex, (int64)codec_mp_check(enc.chars, (int64)enc.length, CODEC_MP_DEPTH), 0);
+    t_eq(
+      "suite check " + enc_hex,
+      (int64)codec_mp_check(enc.chars, (int64)enc.length, CODEC_MP_DEPTH),
+      0
+    );
     var r: CodecReader;
     codec_rd_init_string(&r, enc);
     out->len = 0;
     mp_dump(&r, out);
     var got: string = strbuf_finish_string(out);
-    t_ok("suite decode " + enc_hex + " got " + got + " want " + want, got == want && r.err == 0 && codec_rd_done(&r));
+    t_ok(
+      "suite decode " + enc_hex + " got " + got + " want " + want,
+      got == want && r.err == 0 && codec_rd_done(&r)
+    );
     codec_rd_init_string(&r, enc);
     codec_buf_clear(&b);
     mp_copy(&r, &b);
@@ -191,11 +205,18 @@ fn main() -> int32 {
   codec_buf_init(&deep, 0);
   for i in 0..600 { codec_mp_array(&deep, 1); }
   codec_mp_nil(&deep);
-  t_eq("depth limit", (int64)codec_mp_check(deep.data, deep.len, CODEC_MP_DEPTH), (int64)CODEC_ERR_DEPTH);
+  t_eq(
+    "depth limit",
+    (int64)codec_mp_check(deep.data, deep.len, CODEC_MP_DEPTH),
+    (int64)CODEC_ERR_DEPTH
+  );
   t_eq("depth ok", (int64)codec_mp_check(deep.data + 100, deep.len - 100, CODEC_MP_DEPTH), 0);
-  t_eq("depth small limit", (int64)codec_mp_check(deep.data + 590, deep.len - 590, 5), (int64)CODEC_ERR_DEPTH);
+  t_eq(
+    "depth small limit",
+    (int64)codec_mp_check(deep.data + 590, deep.len - 590, 5),
+    (int64)CODEC_ERR_DEPTH
+  );
   codec_buf_free(&deep);
   codec_buf_free(&b);
   return t_done("msgpack");
 }
-
